@@ -36,16 +36,15 @@ const TIMES = (() => {
 })();
 
 const ROUTES = [
-  { id: "cdg", title: "CDG (Charles de Gaulle)", meta: "~45–60 min · 30 km", filter: "CDG", fares: [140, 210, 360], bullets: ["Meet & greet inside arrivals", "Terminal guide 2E / 2F / 1", "Free waiting if flight is delayed"], pickup: "CDG · Paris Charles de Gaulle Airport", dropoff: "Le Marais hotel, Paris", service: "airport", thumb: "/images/route-cdg.jpg", alt: "Aircraft at a jet bridge during sunset" },
-  { id: "ory", title: "Orly (ORY)", meta: "~35–45 min · 18 km", filter: "Orly", fares: [130, 195, 340], bullets: ["Pickup at Orly 1–4", "Intra-Europe & US connections"], pickup: "ORY · Paris Orly Airport", dropoff: "Le Marais hotel, Paris", service: "airport", thumb: "/images/route-orly.jpg", alt: "Paris Orly terminal at dusk" },
-  { id: "bva", title: "Beauvais (BVA)", meta: "~75–90 min · 85 km", filter: "Beauvais", fares: [240, 320, 520], bullets: ["Far more comfortable than the shuttle bus", "Door-to-door, fixed price"], pickup: "BVA · Paris Beauvais Airport", dropoff: "Le Marais hotel, Paris", service: "airport", thumb: "/images/route-beauvais.jpg", alt: "Beauvais airport terminal and control tower" },
-  { id: "disney", title: "Disneyland Paris", meta: "~45 min · 40 km", filter: "Disneyland", fares: [145, 210, 360], bullets: ["Free child seats, large family vans", "Direct from CDG or your Paris hotel"], pickup: "Le Marais hotel, Paris", dropoff: "Disneyland Paris", service: "private", thumb: "/images/route-disney.jpg", alt: "Disneyland Paris castle lit at night" },
+  { id: "cdg", title: "CDG (Charles de Gaulle)", meta: "~45–60 min · 30 km / 19 mi", filter: "CDG", fares: [140, 210, 360], bullets: ["Meet & greet inside arrivals", "Terminal guide 2E / 2F / 1", "Free waiting if flight is delayed"], pickup: "CDG · Paris Charles de Gaulle Airport", dropoff: "Le Marais hotel, Paris", service: "airport", thumb: "/images/route-cdg.jpg", alt: "Aircraft at a jet bridge during sunset" },
+  { id: "ory", title: "Orly (ORY)", meta: "~35–45 min · 18 km / 11 mi", filter: "Orly", fares: [130, 195, 340], bullets: ["Pickup at Orly 1–4", "Intra-Europe & US connections"], pickup: "ORY · Paris Orly Airport", dropoff: "Le Marais hotel, Paris", service: "airport", thumb: "/images/route-orly.jpg", alt: "Paris Orly terminal at dusk" },
+  { id: "bva", title: "Beauvais (BVA)", meta: "~75–90 min · 85 km / 53 mi", filter: "Beauvais", fares: [240, 320, 520], bullets: ["Far more comfortable than the shuttle bus", "Door-to-door, fixed price"], pickup: "BVA · Paris Beauvais Airport", dropoff: "Le Marais hotel, Paris", service: "airport", thumb: "/images/route-beauvais.jpg", alt: "Beauvais airport terminal and control tower" },
+  { id: "disney", title: "Disneyland Paris", meta: "~45 min · 40 km / 25 mi", filter: "Disneyland", fares: [145, 210, 360], bullets: ["Free child seats, large family vans", "Direct from CDG or your Paris hotel"], pickup: "Le Marais hotel, Paris", dropoff: "Disneyland Paris", service: "private", thumb: "/images/route-disney.jpg", alt: "Disneyland Paris castle lit at night" },
   { id: "versailles", title: "Versailles", meta: "Half-day · ~40 min each way", filter: "Versailles", fares: [115, 165, 290], bullets: ["Driver waits during your visit", "Palace ticket option"], pickup: "Le Marais hotel, Paris", dropoff: "Palace of Versailles", service: "private", thumb: "/images/route-versailles.jpg", alt: "Palace of Versailles courtyard at sunset" },
   { id: "normandy", title: "Normandy (Omaha Beach Memorial)", meta: "Full day · ~3 h each way", filter: "Normandy", fares: [1050, 1350, 1950], bullets: ["D-Day beaches & American Cemetery", "A favorite with US travelers"], pickup: "Le Marais hotel, Paris", dropoff: "Normandy American Cemetery", service: "private", thumb: "/images/route-normandy.jpg", alt: "Omaha Beach memorial sculpture on the sand" },
-  { id: "champagne", title: "Champagne (Reims / Épernay)", meta: "Full day · ~1 h 45 each way", filter: "Champagne", fares: [140, 210, 360], bullets: ["Visit champagne houses", "A strong New Year day trip"], pickup: "Le Marais hotel, Paris", dropoff: "Champagne, Reims", service: "private", thumb: "/images/route-champagne.jpg", alt: "Ripe grapes on the vine in a Champagne vineyard" },
 ] as const;
 
-const FILTERS = ["All", "CDG", "Orly", "Beauvais", "Disneyland", "Versailles", "Normandy", "Champagne"];
+const FILTERS = ["All", "CDG", "Orly", "Beauvais", "Disneyland", "Versailles", "Normandy"];
 
 const REVIEWS = [
   { id: "sarah", quote: "He was right there with my name!", name: "Matt, New York", trip: "Private Trip · Mont Saint-Michel", duration: "0:32", video: "/videos/review-sarah.71f0d5fd.mp4" },
@@ -768,7 +767,7 @@ export default function MobileHome() {
         </div>
         <hr />
         <p className="m-routesLabel">Routes</p>
-        <p className="m-routeLine">CDG airport transfer · Orly transfer · Beauvais transfer · Disneyland Paris · Versailles trip · Normandy day trip · Champagne day trip</p>
+        <p className="m-routeLine">CDG airport transfer · Orly transfer · Beauvais transfer · Disneyland Paris · Versailles trip · Normandy day trip</p>
         <p className="m-copy">© 2026 transportinparis.com · Terms · Cancellation · Privacy<br />Owned and operated by Travel Kif SAS | SIREN: 834 298 242</p>
       </footer>
     </div>
