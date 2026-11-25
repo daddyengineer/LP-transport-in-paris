@@ -264,7 +264,7 @@
   min-width: 0;
 }
 .m-badges { grid-area: badges; display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
-.m-badges span, .m-save {
+.m-badges span {
   padding: 4px 8px;
   border: 1px solid #c7c7c7;
   border-radius: 999px;
@@ -293,7 +293,6 @@
 .m-priceLine small, .m-per { color: #8c8c8c; font-size: 9px; }
 .m-priceLine s { color: #8c8c8c; font-size: 11px; }
 .m-priceLine b { font-family: var(--font-outfit), "Outfit", sans-serif; font-size: 18px; font-weight: 700; }
-.m-save { border-color: #ffa100; background: #fff0eb; font-weight: 600; padding: 3px 6px; }
 .m-fleetActions { grid-area: actions; display: flex; align-items: center; justify-content: flex-end; align-self: end; gap: 6px; margin: 0; }
 .mobile-home button.m-select,
 .mobile-home .m-selected {

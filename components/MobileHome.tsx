@@ -39,8 +39,8 @@ const ROUTES = [
   { id: "cdg", title: "CDG (Charles de Gaulle)", meta: "~45–60 min · 30 km", filter: "CDG", fares: [140, 210, 360], bullets: ["Meet & greet inside arrivals", "Terminal guide 2E / 2F / 1", "Free waiting if flight is delayed"], pickup: "CDG · Paris Charles de Gaulle Airport", dropoff: "Le Marais hotel, Paris", service: "airport", thumb: "/images/route-cdg.jpg", alt: "Aircraft at a jet bridge during sunset" },
   { id: "ory", title: "Orly (ORY)", meta: "~35–45 min · 18 km", filter: "Orly", fares: [130, 195, 340], bullets: ["Pickup at Orly 1–4", "Intra-Europe & US connections"], pickup: "ORY · Paris Orly Airport", dropoff: "Le Marais hotel, Paris", service: "airport", thumb: "/images/route-orly.jpg", alt: "Paris Orly terminal at dusk" },
   { id: "bva", title: "Beauvais (BVA)", meta: "~75–90 min · 85 km", filter: "Beauvais", fares: [240, 320, 520], bullets: ["Far more comfortable than the shuttle bus", "Door-to-door, fixed price"], pickup: "BVA · Paris Beauvais Airport", dropoff: "Le Marais hotel, Paris", service: "airport", thumb: "/images/route-beauvais.jpg", alt: "Beauvais airport terminal and control tower" },
-  { id: "disney", title: "Disneyland Paris", meta: "~45 min · 40 km", filter: "Disneyland", fares: [275, 400, 690], bullets: ["Free child seats, large family vans", "Direct from CDG or your Paris hotel"], pickup: "Le Marais hotel, Paris", dropoff: "Disneyland Paris", service: "private", thumb: "/images/route-disney.jpg", alt: "Disneyland Paris castle lit at night" },
-  { id: "versailles", title: "Versailles", meta: "Half-day · ~40 min each way", filter: "Versailles", fares: [450, 580, 850], bullets: ["Driver waits during your visit", "Palace ticket option"], pickup: "Le Marais hotel, Paris", dropoff: "Palace of Versailles", service: "private", thumb: "/images/route-versailles.jpg", alt: "Palace of Versailles courtyard at sunset" },
+  { id: "disney", title: "Disneyland Paris", meta: "~45 min · 40 km", filter: "Disneyland", fares: [145, 210, 360], bullets: ["Free child seats, large family vans", "Direct from CDG or your Paris hotel"], pickup: "Le Marais hotel, Paris", dropoff: "Disneyland Paris", service: "private", thumb: "/images/route-disney.jpg", alt: "Disneyland Paris castle lit at night" },
+  { id: "versailles", title: "Versailles", meta: "Half-day · ~40 min each way", filter: "Versailles", fares: [115, 165, 290], bullets: ["Driver waits during your visit", "Palace ticket option"], pickup: "Le Marais hotel, Paris", dropoff: "Palace of Versailles", service: "private", thumb: "/images/route-versailles.jpg", alt: "Palace of Versailles courtyard at sunset" },
   { id: "normandy", title: "Normandy (Omaha Beach Memorial)", meta: "Full day · ~3 h each way", filter: "Normandy", fares: [1050, 1350, 1950], bullets: ["D-Day beaches & American Cemetery", "A favorite with US travelers"], pickup: "Le Marais hotel, Paris", dropoff: "Normandy American Cemetery", service: "private", thumb: "/images/route-normandy.jpg", alt: "Omaha Beach memorial sculpture on the sand" },
   { id: "champagne", title: "Champagne (Reims / Épernay)", meta: "Full day · ~1 h 45 each way", filter: "Champagne", fares: [140, 210, 360], bullets: ["Visit champagne houses", "A strong New Year day trip"], pickup: "Le Marais hotel, Paris", dropoff: "Champagne, Reims", service: "private", thumb: "/images/route-champagne.jpg", alt: "Ripe grapes on the vine in a Champagne vineyard" },
 ] as const;
@@ -58,7 +58,7 @@ const FAQ = [
   { q: "How do I get the Printemps shopping perks?", a: "Once your booking is confirmed, we email and text you one invitation per passenger. Show it at the Printemps Salon, 4th floor, Women’s store. Valid until 31 Dec 2026." },
   { q: "How long does Beauvais / Normandy take?", a: "Beauvais is about 75–90 minutes (85 km) from central Paris. A Normandy day is a full day, about 3 hours each way to the D-Day beaches and the American Cemetery." },
   { q: "Do I tip the driver?", a: "Tipping is welcome and never required. A common thank-you from North American travelers is about 5–10% in cash." },
-  { q: "Can I get a child seat?", a: "Yes. Infant and booster seats are free. Add the children’s ages in the notes and we bring the right seat." },
+  { q: "Can I get a child seat?", a: "Yes. Infant and booster seats are available with a minimum fee. Add the children’s ages in the notes and we bring the right seat." },
   { q: "What if my flight is late?", a: "We track the flight. Waiting is free for 60 minutes after landing at CDG and Orly, including when the inbound flight is delayed." },
   { q: "Can I pay in USD?", a: "Pay securely by card, Apple Pay or Google Pay via Stripe. Charged in USD." },
   { q: "What's the cancellation policy?", a: "Free cancellation up to 24 hours before pickup." },
@@ -433,7 +433,6 @@ export default function MobileHome() {
                     <p className="m-model">{item.model}</p>
                   </div>
                   <div className="m-fleetActions">
-                    <span className="m-save">Save ${item.priorPrice - item.fromPrice}</span>
                     {selected ? <span className="m-selected">✓ Selected</span> : <button className="m-select" type="button" onClick={(event) => { event.stopPropagation(); setVehicleId(item.id); setError(""); }}>Select</button>}
                   </div>
                 </div>
@@ -770,7 +769,7 @@ export default function MobileHome() {
         <hr />
         <p className="m-routesLabel">Routes</p>
         <p className="m-routeLine">CDG airport transfer · Orly transfer · Beauvais transfer · Disneyland Paris · Versailles trip · Normandy day trip · Champagne day trip</p>
-        <p className="m-copy">© 2026 transportinparis.com · Terms · Cancellation · Privacy</p>
+        <p className="m-copy">© 2026 transportinparis.com · Terms · Cancellation · Privacy<br />Owned and operated by Travel Kif SAS | SIREN: 834 298 242</p>
       </footer>
     </div>
   );
