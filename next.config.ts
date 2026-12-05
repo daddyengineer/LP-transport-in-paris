@@ -12,6 +12,10 @@ if (preloadPatch.status !== 0) {
 const nextConfig: NextConfig = {
   output: "standalone",
   poweredByHeader: false,
+  outputFileTracingIncludes: {
+    "/api/quotes": ["./lib/emails/request-confirmation.html", "./lib/emails/transfer-reminder-h1.html"],
+    "/api/cron/reminders": ["./lib/emails/request-confirmation.html", "./lib/emails/transfer-reminder-h1.html"],
+  },
   async headers() {
     const year = [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }];
     return [
