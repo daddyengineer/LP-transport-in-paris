@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
+import { createHmac } from "node:crypto";
 import test from "node:test";
 import { testSecretKey } from "./quote";
-import { checkoutReturnOrigin, createPaymentSession, readPaidSession } from "./stripe";
+import { checkoutConnected, checkoutReturnOrigin, createPaymentSession, handleStripeWebhook, readPaidSession, readWebhookSecret, verifyWebhookSignature } from "./stripe";
 
 test("secret key accepts test and live account secrets only", () => {
   assert.equal(testSecretKey("sk_test_abc123"), "sk_test_abc123");
@@ -106,5 +107,180 @@ test("hosted checkout is payment mode in USD and refuses other return hosts", as
     globalThis.fetch = previousFetch;
     if (previousKey == null) delete process.env.STRIPE_SECRET_KEY;
     else process.env.STRIPE_SECRET_KEY = previousKey;
+  }
+});
+
+const WEBHOOK_SECRET = "whsec_test_secretvalue";
+const PAID_QUOTE = "q_0123456789abcdef";
+
+function webhookSignature(payload: string, secret: string, timestamp: number): string {
+  const signed = createHmac("sha256", secret).update(`${timestamp}.${payload}`, "utf8").digest("hex");
+  return `t=${timestamp},v1=${signed}`;
+}
+
+test("webhook signature accepts a current v1 signature and rejects a bad one", () => {
+  const payload = '{"type":"checkout.session.completed"}';
+  const now = 1_700_000_000;
+  const header = webhookSignature(payload, WEBHOOK_SECRET, now);
+  assert.equal(verifyWebhookSignature(payload, header, WEBHOOK_SECRET, now), true);
+  assert.equal(verifyWebhookSignature(payload + " ", header, WEBHOOK_SECRET, now), false);
+  assert.equal(verifyWebhookSignature(payload, header.replace(/v1=[a-f0-9]+/, `v1=${"ab".repeat(32)}`), WEBHOOK_SECRET, now), false);
+  assert.equal(verifyWebhookSignature(payload, null, WEBHOOK_SECRET, now), false);
+  assert.equal(verifyWebhookSignature(payload, header, WEBHOOK_SECRET, now + 301), false);
+  assert.equal(verifyWebhookSignature(payload, `${header},v1=${"cd".repeat(32)}`, WEBHOOK_SECRET, now), true);
+});
+
+test("a missing webhook secret returns 500 and is not logged", async () => {
+  const previous = process.env.STRIPE_WEBHOOK_SECRET;
+  const lines: string[] = [];
+  const original = console.error;
+  console.error = (...args: unknown[]) => {
+    lines.push(args.map(String).join(" "));
+  };
+  try {
+    delete process.env.STRIPE_WEBHOOK_SECRET;
+    assert.equal(readWebhookSecret(), null);
+    process.env.STRIPE_WEBHOOK_SECRET = `"${WEBHOOK_SECRET}"`;
+    assert.equal(readWebhookSecret(), WEBHOOK_SECRET);
+    const result = await handleStripeWebhook({
+      payload: "{}",
+      signature: null,
+      secret: null,
+      markPaid: async () => true,
+    });
+    assert.equal(result.status, 500);
+    const logged = lines.join("\n");
+    assert.match(logged, /stripe webhook secret is missing/);
+    assert.equal(logged.includes(WEBHOOK_SECRET), false);
+    assert.equal(logged.includes("whsec_"), false);
+  } finally {
+    console.error = original;
+    if (previous == null) delete process.env.STRIPE_WEBHOOK_SECRET;
+    else process.env.STRIPE_WEBHOOK_SECRET = previous;
+  }
+});
+
+test("a signed checkout.session.completed marks the quote paid once", async () => {
+  const now = 1_700_000_000;
+  const payload = JSON.stringify({
+    type: "checkout.session.completed",
+    data: {
+      object: {
+        payment_status: "paid",
+        currency: "usd",
+        amount_total: 14000,
+        metadata: { quote_id: PAID_QUOTE },
+        client_reference_id: "q_fedcba9876543210",
+      },
+    },
+  });
+  const sheet = new Map<string, string>();
+  let writes = 0;
+  const markPaid = async (quoteId: string) => {
+    if (sheet.get(quoteId) === "paid") return true;
+    writes += 1;
+    sheet.set(quoteId, "paid");
+    return true;
+  };
+  const lines: string[] = [];
+  const original = console.error;
+  console.error = (...args: unknown[]) => {
+    lines.push(args.map(String).join(" "));
+  };
+  try {
+    const first = await handleStripeWebhook({
+      payload,
+      signature: webhookSignature(payload, WEBHOOK_SECRET, now),
+      secret: WEBHOOK_SECRET,
+      nowSeconds: now,
+      markPaid,
+    });
+    assert.equal(first.status, 200);
+    assert.equal(first.markedQuoteId, PAID_QUOTE);
+    assert.equal(first.amountUsd, 140);
+    assert.equal(sheet.get(PAID_QUOTE), "paid");
+    const second = await handleStripeWebhook({
+      payload,
+      signature: webhookSignature(payload, WEBHOOK_SECRET, now),
+      secret: WEBHOOK_SECRET,
+      nowSeconds: now,
+      markPaid,
+    });
+    assert.equal(second.status, 200);
+    assert.equal(second.markedQuoteId, PAID_QUOTE);
+    assert.equal(writes, 1);
+
+    let calls = 0;
+    const bad = await handleStripeWebhook({
+      payload,
+      signature: webhookSignature(payload, "whsec_other_value", now),
+      secret: WEBHOOK_SECRET,
+      nowSeconds: now,
+      markPaid: async () => {
+        calls += 1;
+        return true;
+      },
+    });
+    assert.equal(bad.status, 400);
+    assert.equal(bad.markedQuoteId, null);
+    assert.equal(calls, 0);
+
+    const other = JSON.stringify({ type: "payment_intent.succeeded", data: { object: {} } });
+    const ignored = await handleStripeWebhook({
+      payload: other,
+      signature: webhookSignature(other, WEBHOOK_SECRET, now),
+      secret: WEBHOOK_SECRET,
+      nowSeconds: now,
+      markPaid: async () => {
+        calls += 1;
+        return true;
+      },
+    });
+    assert.equal(ignored.status, 200);
+    assert.equal(ignored.markedQuoteId, null);
+    assert.equal(calls, 0);
+
+    const unpaid = JSON.stringify({
+      type: "checkout.session.completed",
+      data: { object: { payment_status: "unpaid", currency: "usd", metadata: { quote_id: PAID_QUOTE }, client_reference_id: PAID_QUOTE } },
+    });
+    const notPaid = await handleStripeWebhook({
+      payload: unpaid,
+      signature: webhookSignature(unpaid, WEBHOOK_SECRET, now),
+      secret: WEBHOOK_SECRET,
+      nowSeconds: now,
+      markPaid,
+    });
+    assert.equal(notPaid.status, 200);
+    assert.equal(notPaid.markedQuoteId, null);
+    assert.equal(writes, 1);
+
+    const fallbackPayload = JSON.stringify({
+      type: "checkout.session.completed",
+      data: {
+        object: {
+          payment_status: "paid",
+          currency: "usd",
+          amount_total: 14000,
+          metadata: {},
+          client_reference_id: "q_fedcba9876543210",
+        },
+      },
+    });
+    const fallback = await handleStripeWebhook({
+      payload: fallbackPayload,
+      signature: webhookSignature(fallbackPayload, WEBHOOK_SECRET, now),
+      secret: WEBHOOK_SECRET,
+      nowSeconds: now,
+      markPaid,
+    });
+    assert.equal(fallback.status, 200);
+    assert.equal(fallback.markedQuoteId, "q_fedcba9876543210");
+    assert.equal(sheet.get("q_fedcba9876543210"), "paid");
+    const logged = lines.join("\n");
+    assert.equal(logged.includes(WEBHOOK_SECRET), false);
+    assert.equal(logged.includes("14000"), false);
+  } finally {
+    console.error = original;
   }
 });

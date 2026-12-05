@@ -1,3 +1,4 @@
+import { createHmac, timingSafeEqual } from "node:crypto";
 import { testSecretKey, usdCents } from "@/lib/quote";
 
 export type PaidSession = { id: string; paid: boolean; amountUsd: number | null; quoteId: string; receiptUrl: string };
@@ -130,4 +131,131 @@ export async function readPaidSession(sessionId: string): Promise<PaidSession | 
     quoteId: session.metadata?.quote_id?.trim() || "",
     receiptUrl: paid ? await readReceiptUrl(sessionId, key) : "",
   };
+}
+
+const WEBHOOK_TOLERANCE_SECONDS = 300;
+const QUOTE_ID = /^q_[a-f0-9]{16}$/;
+
+export type WebhookResult = { status: 200 | 400 | 500; markedQuoteId: string | null; amountUsd: number | null };
+
+export function readWebhookSecret(): string | null {
+  let secret = process.env.STRIPE_WEBHOOK_SECRET?.trim() ?? "";
+  if (secret.length >= 2) {
+    const wrapped = secret[0];
+    if ((wrapped === '"' || wrapped === "'") && secret.endsWith(wrapped)) secret = secret.slice(1, -1).trim();
+  }
+  return secret ? secret : null;
+}
+
+export function verifyWebhookSignature(
+  payload: string,
+  header: string | null | undefined,
+  secret: string,
+  nowSeconds = Math.floor(Date.now() / 1000),
+): boolean {
+  if (!payload || !header || !secret) return false;
+  let timestamp = "";
+  const signatures: string[] = [];
+  for (const part of header.split(",")) {
+    const splitAt = part.indexOf("=");
+    if (splitAt < 0) continue;
+    const key = part.slice(0, splitAt).trim();
+    const value = part.slice(splitAt + 1).trim();
+    if (key === "t") timestamp = value;
+    else if (key === "v1" && /^[a-f0-9]{64}$/.test(value)) signatures.push(value);
+  }
+  if (!/^\d{1,12}$/.test(timestamp) || signatures.length === 0) return false;
+  const sentAt = Number(timestamp);
+  if (nowSeconds - sentAt > WEBHOOK_TOLERANCE_SECONDS) return false;
+  const expected = createHmac("sha256", secret).update(`${timestamp}.${payload}`, "utf8").digest("hex");
+  const expectedBuf = Buffer.from(expected, "utf8");
+  return signatures.some((candidate) => {
+    const actual = Buffer.from(candidate, "utf8");
+    return actual.length === expectedBuf.length && timingSafeEqual(actual, expectedBuf);
+  });
+}
+
+function quoteIdOf(value: unknown): string {
+  if (typeof value !== "string") return "";
+  const id = value.trim();
+  return QUOTE_ID.test(id) ? id : "";
+}
+
+export function paidQuoteFromCheckoutEvent(payload: string): { quoteId: string; amountUsd: number | null } | null {
+  let event: unknown;
+  try {
+    event = JSON.parse(payload);
+  } catch {
+    return null;
+  }
+  if (!event || typeof event !== "object") return null;
+  if ((event as { type?: unknown }).type !== "checkout.session.completed") return null;
+  const session = (event as { data?: { object?: unknown } }).data?.object;
+  if (!session || typeof session !== "object") return null;
+  const record = session as {
+    payment_status?: unknown;
+    currency?: unknown;
+    amount_total?: unknown;
+    client_reference_id?: unknown;
+    metadata?: { quote_id?: unknown };
+  };
+  if (record.payment_status !== "paid" || record.currency !== "usd") return null;
+  const quoteId = quoteIdOf(record.metadata?.quote_id) || quoteIdOf(record.client_reference_id);
+  if (!quoteId) return null;
+  const amountUsd = typeof record.amount_total === "number" && Number.isFinite(record.amount_total) ? record.amount_total / 100 : null;
+  return { quoteId, amountUsd };
+}
+
+
+function paidSessionWithoutQuote(payload: string): boolean {
+  try {
+    const event = JSON.parse(payload) as { data?: { object?: { payment_status?: unknown; currency?: unknown; client_reference_id?: unknown; metadata?: { quote_id?: unknown } } } };
+    const record = event.data?.object;
+    if (!record || record.payment_status !== "paid" || record.currency !== "usd") return false;
+    return !quoteIdOf(record.metadata?.quote_id) && !quoteIdOf(record.client_reference_id);
+  } catch {
+    return false;
+  }
+}
+
+export async function handleStripeWebhook(input: {
+  payload: string;
+  signature: string | null;
+  secret: string | null;
+  nowSeconds?: number;
+  markPaid: (quoteId: string) => Promise<boolean>;
+}): Promise<WebhookResult> {
+  const ignored: WebhookResult = { status: 200, markedQuoteId: null, amountUsd: null };
+  if (!input.secret) {
+    console.error("stripe webhook secret is missing");
+    return { status: 500, markedQuoteId: null, amountUsd: null };
+  }
+  if (!verifyWebhookSignature(input.payload, input.signature, input.secret, input.nowSeconds)) {
+    console.error("stripe webhook signature was rejected");
+    return { status: 400, markedQuoteId: null, amountUsd: null };
+  }
+  let eventType = "";
+  try {
+    const parsed = JSON.parse(input.payload) as { type?: unknown };
+    eventType = typeof parsed.type === "string" ? parsed.type : "";
+  } catch {
+    return { status: 400, markedQuoteId: null, amountUsd: null };
+  }
+  if (eventType !== "checkout.session.completed") return ignored;
+  const completed = paidQuoteFromCheckoutEvent(input.payload);
+  if (!completed) {
+    if (paidSessionWithoutQuote(input.payload)) console.error("stripe webhook completed session has no quote id");
+    return ignored;
+  }
+  try {
+    const marked = await input.markPaid(completed.quoteId);
+    if (!marked) {
+      console.error("stripe webhook did not mark the quote paid");
+      return { status: 500, markedQuoteId: null, amountUsd: null };
+    }
+  } catch {
+    console.error("stripe webhook did not mark the quote paid");
+    return { status: 500, markedQuoteId: null, amountUsd: null };
+  }
+  return { status: 200, markedQuoteId: completed.quoteId, amountUsd: completed.amountUsd };
 }

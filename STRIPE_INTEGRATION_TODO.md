@@ -47,9 +47,9 @@ These are not Checkout Studio settings. They stay because the booking flow uses 
 
 ## Setup and next steps
 
-The server reads `STRIPE_SECRET_KEY`. That is the only Stripe variable this code uses. It is already set in Vercel Production. Do not put the key in a file or in chat. This app is not Vite, and the key is server-only, so it is not prefixed with `VITE_` or `NEXT_PUBLIC_`. No publishable key and no webhook secret are used.
+The server reads `STRIPE_SECRET_KEY` for Checkout. `POST /api/stripe/webhook` reads `STRIPE_WEBHOOK_SECRET` and checks the `Stripe-Signature` header. Do not put either value in a file or in chat. This app is not Vite, and both values are server-only, so they are not prefixed with `VITE_` or `NEXT_PUBLIC_`. No publishable key is used.
 
-No new route, webhook, or package was added. There is still no card form on the site.
+The webhook route is not deployed until `STRIPE_WEBHOOK_SECRET` exists on Vercel Production. Register `https://www.transportinparis.com/api/stripe/webhook` in Stripe for `checkout.session.completed`, then paste that endpoint's `whsec_` value as `STRIPE_WEBHOOK_SECRET`. There is still no card form on the site.
 
 How a payment runs:
 
@@ -57,10 +57,10 @@ How a payment runs:
 2. The server saves the quote, then creates a hosted Checkout Session.
 3. The browser goes only to a URL that starts with `https://checkout.stripe.com/`.
 4. Stripe hosts the card page. The charge settles in the Stripe account that owns `STRIPE_SECRET_KEY`.
-5. After payment, Stripe returns the visitor to `/quote/success`. That page marks the quote paid only after it reads a paid session.
+5. After payment, Stripe returns the visitor to `/quote/success`. That page marks the quote paid only after it reads a paid session. `checkout.session.completed` marks the same sheet row paid when the visitor does not come back. A row that is already paid is not written again.
 
 Test card, only while `STRIPE_SECRET_KEY` starts with `sk_test_`: `4242 4242 4242 4242`, any future expiry, any CVC, any postal code. Do not enter a card when the key starts with `sk_live_`. A completed live payment is a real charge.
 
-This change is not deployed. Production checkout stays as it is until you say to deploy. Phone number collection and billing address collection will show on the live Checkout page after that deploy.
+The webhook is not deployed. Production checkout stays on the current deploy until you say to deploy this route, and only after `STRIPE_WEBHOOK_SECRET` is set on Production.
 
 Resources: [Stripe support](https://support.stripe.com) and [Stripe MCP docs](https://docs.stripe.com/mcp).
