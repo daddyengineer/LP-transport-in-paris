@@ -1,0 +1,70 @@
+.route-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 50px;
+  padding: 14px 24px;
+  border: 0;
+  border-radius: 999px;
+  background: #642003;
+  color: #fff;
+  font-weight: 600;
+  font-size: 18px;
+  line-height: 1.2;
+  text-decoration: none;
+}
+.route-btnLight { background: #fff; color: #642003; border: 1px solid #642003; }
+.route-btn img { width: 20px; height: 20px; }
+.route-cta { display: flex; gap: 12px; margin-top: 20px; }
+.route-checks { display: flex; flex-wrap: wrap; gap: 16px; margin: 16px 0 0; font-size: 14px; font-weight: 600; }
+.route-lede { max-width: 640px; margin: 12px 0 0; font-size: 16px; line-height: 1.5; }
+.route-page .route-hero { height: auto; min-height: 520px; }
+.route-page .route-hero picture { position: absolute; inset: 0; }
+.route-section { padding: 48px; background: #fff; }
+.route-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; align-items: center; }
+.route-photo { border-radius: 16px; overflow: hidden; background: #f6e7dc; }
+.route-photo img { display: block; width: 100%; height: auto; }
+.route-kicker { margin: 0; color: #8c8c8c; font-size: 12px; letter-spacing: 0.04em; text-transform: uppercase; }
+.route-path { margin: 8px 0 0; color: #642003; }
+.route-prices { list-style: none; margin: 16px 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.route-prices li { display: flex; justify-content: space-between; gap: 16px; align-items: center; padding: 12px 14px; border: 1px solid #e5d6cc; border-radius: 12px; }
+.route-prices small { display: block; margin-top: 2px; color: #8c8c8c; font-size: 13px; }
+.route-prices b { font-family: var(--font-outfit), "Outfit", sans-serif; font-size: 22px; white-space: nowrap; }
+.route-bullets { margin: 0 0 12px; padding-left: 18px; line-height: 1.5; }
+.route-note { margin: 0 0 16px; color: #8c8c8c; font-size: 13px; line-height: 1.5; }
+.route-benefits, .route-steps { list-style: none; margin: 16px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.route-benefits li, .route-steps li { padding: 16px; border: 1px solid #e5d6cc; border-radius: 12px; }
+.route-benefits h3, .route-steps h3 { margin: 0 0 6px; font-family: var(--font-outfit), "Outfit", sans-serif; font-size: 18px; }
+.route-benefits p, .route-steps p, .route-book p, .route-faq p { margin: 0; line-height: 1.5; }
+.route-book { background: #fff7f4; }
+.route-book .route-btn { margin-top: 16px; }
+.route-faq { border-bottom: 1px solid #e5d6cc; padding: 12px 0; }
+.route-faq summary { cursor: pointer; font-weight: 600; }
+.route-faq p { margin-top: 8px; }
+.home_routesLine__KXPo5 a { color: #ccc; text-decoration: underline; text-underline-offset: 3px; }
+.m-routeLine a { color: #fff; text-decoration: underline; text-underline-offset: 2px; }
+.m-menuLabel { margin: 10px 0 0; font-size: 12px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: #8c8c8c; }
+.m-route h3 a, .m-moreLinks a { color: inherit; font-weight: 700; }
+.m-moreLinks { display: flex; flex-wrap: wrap; gap: 8px 14px; margin: -8px 0 8px; font-size: 14px; }
+.m-moreLinks a { text-decoration: underline; text-underline-offset: 2px; }
+
+@media (max-width: 767px) {
+  .route-cta { flex-direction: column; }
+  .route-btn { width: 100%; }
+  .route-lede { font-size: 15px; }
+  .route-eyebrow {
+    display: inline-flex;
+    align-self: flex-start;
+    margin: 0;
+    padding: 4px 10px;
+    border: 1px solid #8c8c8c;
+    border-radius: 12px;
+    background: #fff;
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .route-section { padding: 32px 16px; }
+  .route-split, .route-benefits, .route-steps { grid-template-columns: 1fr; }
+  .route-checks { gap: 12px; font-size: 12px; }
+}

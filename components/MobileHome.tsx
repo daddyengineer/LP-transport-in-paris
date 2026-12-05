@@ -2,6 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { priceQuote, validateQuote, type QuoteInput } from "@/lib/quote";
+import { MobileLogo as Logo } from "@/components/site/Logo";
+import { MobileFooter, MobileNav } from "@/components/site/MobileChrome";
 import photos from "./photos.json";
 
 type Photo = { src: string; w: number; h: number; sizes: string; jpg: string; webp: string; avif: string };
@@ -36,11 +38,11 @@ const TIMES = (() => {
 })();
 
 const ROUTES = [
-  { id: "cdg", title: "CDG (Charles de Gaulle)", meta: "~45–60 min · 30 km / 19 mi", filter: "CDG", fares: [140, 210, 360], bullets: ["Meet & greet inside arrivals", "Terminal guide 2E / 2F / 1", "Free waiting if flight is delayed"], pickup: "CDG · Paris Charles de Gaulle Airport", dropoff: "Le Marais hotel, Paris", service: "airport", thumb: "/images/route-cdg.jpg", alt: "Aircraft at a jet bridge during sunset" },
-  { id: "ory", title: "Orly (ORY)", meta: "~35–45 min · 18 km / 11 mi", filter: "Orly", fares: [130, 195, 340], bullets: ["Pickup at Orly 1–4", "Intra-Europe & US connections"], pickup: "ORY · Paris Orly Airport", dropoff: "Le Marais hotel, Paris", service: "airport", thumb: "/images/route-orly.jpg", alt: "Paris Orly terminal at dusk" },
+  { id: "cdg", href: "/cdg-airport-transfer", title: "CDG (Charles de Gaulle)", meta: "~45–60 min · 30 km / 19 mi", filter: "CDG", fares: [140, 210, 360], bullets: ["Meet & greet inside arrivals", "Terminal guide 2E / 2F / 1", "Free waiting if flight is delayed"], pickup: "CDG · Paris Charles de Gaulle Airport", dropoff: "Le Marais hotel, Paris", service: "airport", thumb: "/images/route-cdg.jpg", alt: "Aircraft at a jet bridge during sunset" },
+  { id: "ory", href: "/orly-airport-transfer", title: "Orly (ORY)", meta: "~35–45 min · 18 km / 11 mi", filter: "Orly", fares: [130, 195, 340], bullets: ["Pickup at Orly 1–4", "Intra-Europe & US connections"], pickup: "ORY · Paris Orly Airport", dropoff: "Le Marais hotel, Paris", service: "airport", thumb: "/images/route-orly.jpg", alt: "Paris Orly terminal at dusk" },
   { id: "bva", title: "Beauvais (BVA)", meta: "~75–90 min · 85 km / 53 mi", filter: "Beauvais", fares: [240, 320, 520], bullets: ["Far more comfortable than the shuttle bus", "Door-to-door, fixed price"], pickup: "BVA · Paris Beauvais Airport", dropoff: "Le Marais hotel, Paris", service: "airport", thumb: "/images/route-beauvais.jpg", alt: "Beauvais airport terminal and control tower" },
-  { id: "disney", title: "Disneyland Paris", meta: "~45 min · 40 km / 25 mi", filter: "Disneyland", fares: [145, 210, 360], bullets: ["Free child seats, large family vans", "Direct from CDG or your Paris hotel"], pickup: "Le Marais hotel, Paris", dropoff: "Disneyland Paris", service: "private", thumb: "/images/route-disney.jpg", alt: "Disneyland Paris castle lit at night" },
-  { id: "versailles", title: "Versailles", meta: "Half-day · ~40 min each way", filter: "Versailles", fares: [115, 165, 290], bullets: ["Driver waits during your visit", "Palace ticket option"], pickup: "Le Marais hotel, Paris", dropoff: "Palace of Versailles", service: "private", thumb: "/images/route-versailles.jpg", alt: "Palace of Versailles courtyard at sunset" },
+  { id: "disney", href: "/disneyland-paris-transfer", title: "Disneyland Paris", meta: "~45 min · 40 km / 25 mi", filter: "Disneyland", fares: [145, 210, 360], bullets: ["Free child seats, large family vans", "Direct from CDG or your Paris hotel"], pickup: "Le Marais hotel, Paris", dropoff: "Disneyland Paris", service: "private", thumb: "/images/route-disney.jpg", alt: "Disneyland Paris castle lit at night" },
+  { id: "versailles", href: "/versailles-day-trip", title: "Versailles", meta: "Half-day · ~40 min each way", filter: "Versailles", fares: [115, 165, 290], bullets: ["Driver waits during your visit", "Palace ticket option"], pickup: "Le Marais hotel, Paris", dropoff: "Palace of Versailles", service: "private", thumb: "/images/route-versailles.jpg", alt: "Palace of Versailles courtyard at sunset" },
   { id: "normandy", title: "Normandy (Omaha Beach Memorial)", meta: "Full day · ~3 h each way", filter: "Normandy", fares: [1050, 1350, 1950], bullets: ["D-Day beaches & American Cemetery", "A favorite with US travelers"], pickup: "Le Marais hotel, Paris", dropoff: "Normandy American Cemetery", service: "private", thumb: "/images/route-normandy.jpg", alt: "Omaha Beach memorial sculpture on the sand" },
 ] as const;
 
@@ -104,14 +106,6 @@ function Picture({ src, alt, className, priority }: { src: string; alt: string; 
       <source type="image/webp" srcSet={photo.webp} sizes="100vw" />
       <img className={className} src={photo.src} alt={alt} width={photo.w} height={photo.h} sizes="100vw" srcSet={photo.jpg} decoding="async" loading={priority ? "eager" : "lazy"} fetchPriority={priority ? "high" : undefined} />
     </picture>
-  );
-}
-
-function Logo({ dark = false }: { dark?: boolean }) {
-  return (
-    <span className={dark ? "m-logo m-logoDark" : "m-logo"}>
-      transport<i>in</i>paris
-    </span>
   );
 }
 
@@ -264,7 +258,6 @@ function DateField({ id, label, value, onChange }: { id: string; label: string; 
 }
 
 export default function MobileHome() {
-  const [menu, setMenu] = useState(false);
   const [vehicleId, setVehicleId] = useState("premium-van");
   const [filter, setFilter] = useState("All");
   const [openFaq, setOpenFaq] = useState<number[]>([0, 1]);
@@ -285,6 +278,20 @@ export default function MobileHome() {
   });
   const [contact, setContact] = useState<Contact>({ name: "", email: "", mobile: "", contactPref: "text" });
 
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const pickup = (params.get("pickup") || "").slice(0, 160);
+    const dropoff = (params.get("dropoff") || "").slice(0, 160);
+    const service = params.get("service") || "";
+    if (!pickup && !dropoff && service !== "airport" && service !== "private" && service !== "hourly") return;
+    setTrip((prev) => ({
+      ...prev,
+      ...(pickup ? { pickup } : {}),
+      ...(dropoff ? { dropoff } : {}),
+      ...(service === "airport" || service === "private" || service === "hourly" ? { service } : {}),
+    }));
+  }, []);
+
   const current = useMemo(() => ({ ...trip, vehicleId }), [trip, vehicleId]);
   const vehicle = FLEET.find((item) => item.id === vehicleId) ?? FLEET[0];
   const price = useMemo(() => priceQuote(current), [current]);
@@ -297,7 +304,6 @@ export default function MobileHome() {
   }
 
   function go(id: string) {
-    setMenu(false);
     document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
@@ -354,22 +360,7 @@ export default function MobileHome() {
 
   return (
     <div className="mobile-home">
-      <header className="m-nav" data-section="nav">
-        <a href="#m-hero" aria-label="Transport in Paris" onClick={(event) => { event.preventDefault(); go("m-hero"); }}><Logo /></a>
-        <button className="m-iconBtn" type="button" aria-expanded={menu} aria-label="Menu" onClick={() => setMenu((open) => !open)}>
-          <img src="/icons/menu.svg" alt="" width={24} height={24} />
-        </button>
-        {menu ? (
-          <nav className="m-menu">
-            <a href="#m-services" onClick={(event) => { event.preventDefault(); go("m-services"); }}>Services</a>
-            <a href="#m-fleet" onClick={(event) => { event.preventDefault(); go("m-fleet"); }}>Fleet</a>
-            <a href="#m-routes" onClick={(event) => { event.preventDefault(); go("m-routes"); }}>Routes</a>
-            <a href="#m-reviews" onClick={(event) => { event.preventDefault(); go("m-reviews"); }}>Reviews</a>
-            <a href="#m-faq" onClick={(event) => { event.preventDefault(); go("m-faq"); }}>FAQ</a>
-            <a href="#m-quote" onClick={(event) => { event.preventDefault(); go("m-quote"); }}>Get my quote</a>
-          </nav>
-        ) : null}
-      </header>
+      <MobileNav onHomeClick={(event, id) => { event.preventDefault(); go(id); }} />
 
       <section className="m-hero" id="m-hero" data-section="hero">
         <div className="m-heroMedia" aria-hidden="true">
@@ -394,6 +385,7 @@ export default function MobileHome() {
           <span className="m-serviceThumb"><Picture src="/images/service-airport.jpg" alt="Chauffeur beside a black van at the airport" /></span>
           <span><strong>Airport Transfer</strong><p>CDG, Orly, Beauvais ↔ hotel or Airbnb.</p><em>from $140  ·  Learn more →</em></span>
         </button>
+        <p className="m-moreLinks"><a href="/cdg-airport-transfer">CDG airport transfer</a><a href="/orly-airport-transfer">Orly airport transfer</a></p>
         <button className="m-service" type="button" onClick={() => { patchTrip({ service: "hourly" }); go("m-quote"); }}>
           <span className="m-serviceThumb"><Picture src="/images/service-chauffeur.jpg" alt="Travelers with a chauffeur near the Eiffel Tower" /></span>
           <span><strong>Private Chauffeur</strong><p>Hourly driver — dinners, shopping, evenings.</p><em>from $115  ·  Learn more →</em></span>
@@ -402,6 +394,7 @@ export default function MobileHome() {
           <span className="m-serviceThumb"><Picture src="/images/service-trip.jpg" alt="Travelers beside a van at the Arc de Triomphe" /></span>
           <span><strong>Private Trip</strong><p>Versailles, Normandy, Champagne, Disneyland.</p><em>from $450  ·  Learn more →</em></span>
         </button>
+        <p className="m-moreLinks"><a href="/disneyland-paris-transfer">Disneyland Paris transfer</a><a href="/versailles-day-trip">Versailles day trip</a></p>
         <div className="m-meet">
           <strong>Meet & Greet at CDG</strong>
           <p>1. Your driver tracks your flight and waits inside arrivals with a name sign.</p>
@@ -564,7 +557,7 @@ export default function MobileHome() {
               <div className="m-routeTop">
                 <div className="m-routeThumb"><Picture src={route.thumb} alt={route.alt} /></div>
                 <div className="m-routeCopy">
-                  <h3>{route.title}</h3>
+                  <h3>{"href" in route && route.href ? <a href={route.href}>{route.title}</a> : route.title}</h3>
                   <p className="m-routeMeta">{route.meta}</p>
                 </div>
               </div>
@@ -750,26 +743,7 @@ export default function MobileHome() {
         })}
       </section>
 
-      <footer className="m-footer" data-section="footer">
-        <Logo dark />
-        <h2>English support 7 days a week</h2>
-        <p>Text/Call +1 (332) 296-1375 · bonjour@transportinparis.com</p>
-        <a className="m-btn" href={SMS}><img src="/icons/sms.svg" alt="" width={20} height={20} />Text us</a>
-        <a className="m-btn" href="#m-quote" onClick={(event) => { event.preventDefault(); go("m-quote"); }}>Book Now</a>
-        <p className="m-secure">🔒 Secure payment</p>
-        <div className="m-pays">
-          <img src="/pay/visa.svg" alt="Visa" width={48} height={30} />
-          <img src="/pay/mastercard.svg" alt="Mastercard" width={48} height={30} />
-          <img src="/pay/amex.svg" alt="American Express" width={48} height={30} />
-          <img src="/pay/stripe.svg" alt="Stripe" width={48} height={30} />
-          <img src="/pay/apple-pay.svg" alt="Apple Pay" width={48} height={30} />
-          <img src="/pay/google-pay.svg" alt="Google Pay" width={48} height={30} />
-        </div>
-        <hr />
-        <p className="m-routesLabel">Routes</p>
-        <p className="m-routeLine">CDG airport transfer · Orly transfer · Beauvais transfer · Disneyland Paris · Versailles trip · Normandy day trip</p>
-        <p className="m-copy">© 2026 transportinparis.com · Terms · Cancellation · Privacy<br />Owned and operated by Travel Kif SAS | SIREN: 834 298 242</p>
-      </footer>
+      <MobileFooter quote={<a className="m-btn" href="#m-quote" onClick={(event) => { event.preventDefault(); go("m-quote"); }}>Book Now</a>} />
     </div>
   );
 }
