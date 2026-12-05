@@ -1,0 +1,66 @@
+# Stripe Checkout setup
+
+Hosted Checkout is already wired. The quote route creates one Checkout Session per priced quote and sends the visitor to `https://checkout.stripe.com/`. This file is the remaining setup list.
+
+## Values to Replace
+
+No sample placeholders are left in the Checkout Session call.
+
+`mode`, `success_url`, `cancel_url`, and `line_items` were already real values, so they were kept:
+
+| Field | Current value | What it does |
+| --- | --- | --- |
+| mode | `payment` | One-time transfer charge. Leave this. Recurring billing is not used. |
+| success_url | `https://<allowed host>/quote/success?session_id={CHECKOUT_SESSION_ID}` | Allowed hosts are `www.transportinparis.com`, `transportinparis.com`, and `transport-in-paris-production.vercel.app`. The `{CHECKOUT_SESSION_ID}` token stays. |
+| cancel_url | `https://<allowed host>/#quote` | Returns the visitor to the quote form. Same host allowlist. |
+| line_items | Dynamic `price_data` in USD | The amount is the quoted transfer price, not a Dashboard Price ID. Do not replace this with `price_...`. |
+
+## Configured Parameters
+
+These Checkout Studio values are set on the session create call in [lib/stripe.ts](lib/stripe.ts).
+
+| Parameter | Value |
+| --- | --- |
+| ui_mode | `hosted` |
+| billing_address_collection | `auto` |
+| phone_number_collection | `{ enabled: true }` |
+| automatic_tax | `{ enabled: false }` |
+| allow_promotion_codes | `false` |
+| submit_type | `auto` |
+| integration_identifier | `hosted_web_0002` |
+| origin_context | `web` |
+
+`payment_method_collection` was configured as `always` in Checkout Studio. It is not sent. That parameter is only for `mode: subscription`, and this checkout is a one-time `payment`.
+
+`package.json` and `package-lock.json` do not depend on the Stripe SDK, so there is no SDK version 21.0.0 or newer. `ui_mode` is `hosted` for that reason. No `apiVersion` and no `Stripe-Version` header are set. The call is a form POST to `https://api.stripe.com/v1/checkout/sessions`. There are no SDK types that could reject `integration_identifier` or `origin_context`; both are sent as written.
+
+## Preserved application fields
+
+These are not Checkout Studio settings. They stay because the booking flow uses them. Nothing in this list was removed.
+
+| Parameter | Why it stays |
+| --- | --- |
+| `metadata[quote_id]` | The success page reads this and marks that quote paid. |
+| `client_reference_id` | Same quote id. Not a Checkout Studio setting, so it was kept rather than dropped. |
+| `customer_email` | Prefills the email the visitor already entered. |
+| `line_items[0][price_data]` | The quoted USD amount from the quote. Currency stays `usd`. |
+
+## Setup and next steps
+
+The server reads `STRIPE_SECRET_KEY`. That is the only Stripe variable this code uses. It is already set in Vercel Production. Do not put the key in a file or in chat. This app is not Vite, and the key is server-only, so it is not prefixed with `VITE_` or `NEXT_PUBLIC_`. No publishable key and no webhook secret are used.
+
+No new route, webhook, or package was added. There is still no card form on the site.
+
+How a payment runs:
+
+1. The visitor submits a priced quote on the site.
+2. The server saves the quote, then creates a hosted Checkout Session.
+3. The browser goes only to a URL that starts with `https://checkout.stripe.com/`.
+4. Stripe hosts the card page. The charge settles in the Stripe account that owns `STRIPE_SECRET_KEY`.
+5. After payment, Stripe returns the visitor to `/quote/success`. That page marks the quote paid only after it reads a paid session.
+
+Test card, only while `STRIPE_SECRET_KEY` starts with `sk_test_`: `4242 4242 4242 4242`, any future expiry, any CVC, any postal code. Do not enter a card when the key starts with `sk_live_`. A completed live payment is a real charge.
+
+This change is not deployed. Production checkout stays as it is until you say to deploy. Phone number collection and billing address collection will show on the live Checkout page after that deploy.
+
+Resources: [Stripe support](https://support.stripe.com) and [Stripe MCP docs](https://docs.stripe.com/mcp).

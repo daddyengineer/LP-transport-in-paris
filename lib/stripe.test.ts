@@ -79,6 +79,15 @@ test("hosted checkout is payment mode in USD and refuses other return hosts", as
     assert.equal(url, "https://checkout.stripe.com/c/pay/cs_test_abc123");
     assert.equal(calls, 1);
     assert.match(sent, /(?:^|&)mode=payment(?:&|$)/);
+    assert.match(sent, /(?:^|&)ui_mode=hosted(?:&|$)/);
+    assert.match(sent, /(?:^|&)billing_address_collection=auto(?:&|$)/);
+    assert.match(sent, /phone_number_collection%5Benabled%5D=true(?:&|$)/);
+    assert.match(sent, /automatic_tax%5Benabled%5D=false(?:&|$)/);
+    assert.match(sent, /(?:^|&)allow_promotion_codes=false(?:&|$)/);
+    assert.match(sent, /(?:^|&)submit_type=auto(?:&|$)/);
+    assert.match(sent, /(?:^|&)integration_identifier=hosted_web_0002(?:&|$)/);
+    assert.match(sent, /(?:^|&)origin_context=web(?:&|$)/);
+    assert.doesNotMatch(sent, /payment_method_collection/);
     assert.match(sent, /price_data%5D%5Bcurrency%5D=usd(?:&|$)/);
     assert.match(sent, /metadata%5Bquote_id%5D=q_test(?:&|$)/);
     await assert.rejects(
