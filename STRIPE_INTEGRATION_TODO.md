@@ -21,7 +21,7 @@ These Checkout Studio values are set on the session create call in [lib/stripe.t
 
 | Parameter | Value |
 | --- | --- |
-| ui_mode | `hosted` |
+| ui_mode | `hosted_page` |
 | billing_address_collection | `auto` |
 | phone_number_collection | `{ enabled: true }` |
 | automatic_tax | `{ enabled: false }` |
@@ -32,7 +32,7 @@ These Checkout Studio values are set on the session create call in [lib/stripe.t
 
 `payment_method_collection` was configured as `always` in Checkout Studio. It is not sent. That parameter is only for `mode: subscription`, and this checkout is a one-time `payment`.
 
-`package.json` and `package-lock.json` do not depend on the Stripe SDK, so there is no SDK version 21.0.0 or newer. `ui_mode` is `hosted` for that reason. No `apiVersion` and no `Stripe-Version` header are set. The call is a form POST to `https://api.stripe.com/v1/checkout/sessions`. There are no SDK types that could reject `integration_identifier` or `origin_context`; both are sent as written.
+`package.json` and `package-lock.json` do not depend on the Stripe SDK, so there is no SDK version 21.0.0 or newer. `ui_mode` is `hosted_page` because Stripe rejected `hosted`. No `apiVersion` and no `Stripe-Version` header are set. The call is a form POST to `https://api.stripe.com/v1/checkout/sessions`. There are no SDK types that could reject `integration_identifier` or `origin_context`; both are sent as written.
 
 ## Preserved application fields
 

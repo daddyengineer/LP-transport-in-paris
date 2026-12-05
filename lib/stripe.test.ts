@@ -4,11 +4,13 @@ import test from "node:test";
 import { testSecretKey } from "./quote";
 import { checkoutConnected, checkoutReturnOrigin, createPaymentSession, handleStripeWebhook, readPaidSession, readWebhookSecret, verifyWebhookSignature } from "./stripe";
 
-test("secret key accepts test and live account secrets only", () => {
+test("secret key accepts sk and rk test and live secrets", () => {
   assert.equal(testSecretKey("sk_test_abc123"), "sk_test_abc123");
   assert.equal(testSecretKey("  sk_live_abc123  "), "sk_live_abc123");
   assert.equal(testSecretKey("pk_live_abc123"), null);
-  assert.equal(testSecretKey("rk_live_abc123"), null);
+  assert.equal(testSecretKey("pk_test_abc123"), null);
+  assert.equal(testSecretKey("rk_live_abc123"), "rk_live_abc123");
+  assert.equal(testSecretKey("rk_test_abc123"), "rk_test_abc123");
   assert.equal(testSecretKey("sk_test_"), null);
   assert.equal(testSecretKey("sk_live_not a key"), null);
   assert.equal(testSecretKey(undefined), null);
@@ -80,7 +82,7 @@ test("hosted checkout is payment mode in USD and refuses other return hosts", as
     assert.equal(url, "https://checkout.stripe.com/c/pay/cs_test_abc123");
     assert.equal(calls, 1);
     assert.match(sent, /(?:^|&)mode=payment(?:&|$)/);
-    assert.match(sent, /(?:^|&)ui_mode=hosted(?:&|$)/);
+    assert.match(sent, /(?:^|&)ui_mode=hosted_page(?:&|$)/);
     assert.match(sent, /(?:^|&)billing_address_collection=auto(?:&|$)/);
     assert.match(sent, /phone_number_collection%5Benabled%5D=true(?:&|$)/);
     assert.match(sent, /automatic_tax%5Benabled%5D=false(?:&|$)/);

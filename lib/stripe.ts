@@ -52,7 +52,7 @@ export async function createPaymentSession(input: {
   if (!Number.isInteger(cents) || cents < 50) throw new Error("no-amount");
   const body = new URLSearchParams({
     mode: "payment",
-    ui_mode: "hosted",
+    ui_mode: "hosted_page",
     success_url: input.successUrl,
     cancel_url: input.cancelUrl,
     customer_email: input.email,

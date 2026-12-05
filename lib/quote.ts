@@ -160,5 +160,5 @@ export function validateQuote(input: QuoteInput): { ok: true; quote: ValidQuote 
 
 export function testSecretKey(value: string | undefined): string | null {
   const key = value?.trim() ?? "";
-  return /^sk_(?:test|live)_[A-Za-z0-9]+$/.test(key) ? key : null;
+  return /^(?:sk|rk)_(?:test|live)_[A-Za-z0-9]+$/.test(key) ? key : null;
 }
