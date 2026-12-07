@@ -1,7 +1,7 @@
 "use client";
 
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
-import { pushQuoteEvent, trackingFields } from "@/lib/attribution";
+import { pushBeginCheckout, pushEvent, pushQuoteEvent, quoteCommercePayload, trackingFields } from "@/lib/attribution";
 import { priceQuote, validateQuote, VEHICLES, type QuoteInput } from "@/lib/quote";
 
 const SMS = `sms:+13322961375?body=${encodeURIComponent("Hi, I'd like a private airport transfer in Paris.")}`;
@@ -272,6 +272,7 @@ export const QuoteForm = forwardRef<QuoteFormHandle, Props>(function QuoteForm({
     }
     setBusy(true);
     setError("");
+    let leaving = false;
     try {
       pushQuoteEvent("quote_submit", sourcePage);
       const response = await fetch("/api/quotes", {
@@ -280,18 +281,24 @@ export const QuoteForm = forwardRef<QuoteFormHandle, Props>(function QuoteForm({
         body: JSON.stringify({ ...input, ...trackingFields(window.location.search, sourcePage) }),
       });
       const data = await response.json();
-      const checkout = data && typeof data.url === "string" && data.url.startsWith("https://checkout.stripe.com/");
-      if (response.ok && data && data.ok !== false && !checkout) pushQuoteEvent("quote_success", sourcePage);
-      if (checkout) {
-        window.location.assign(data.url);
+      const quoteId = data && typeof data.quoteId === "string" ? data.quoteId : "";
+      const saved = response.ok && data?.ok === true && data?.saved === true && quoteId.length > 0;
+      const checkoutUrl = data && typeof data.url === "string" && data.url.startsWith("https://checkout.stripe.com/") ? data.url : "";
+      const value = price.status === "quoted" && typeof price.usd === "number" ? price.usd : null;
+      const commerce = quoteCommercePayload({ transactionId: quoteId, sourcePage, search: window.location.search, value });
+      if (saved) pushEvent("generate_lead", commerce);
+      if (checkoutUrl) {
+        leaving = true;
+        if (quoteId) pushBeginCheckout(commerce, checkoutUrl);
+        else window.location.assign(checkoutUrl);
         return;
       }
-      setQuoteId(typeof data.quoteId === "string" ? data.quoteId : "");
+      setQuoteId(quoteId);
       setNotice(data && data.message ? data.message : "The quote could not be saved.");
     } catch {
       setNotice("The quote could not be saved.");
     } finally {
-      setBusy(false);
+      if (!leaving) setBusy(false);
     }
   }
 
