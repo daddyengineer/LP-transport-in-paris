@@ -19,8 +19,27 @@
 .route-cta { display: flex; gap: 12px; margin-top: 20px; }
 .route-checks { display: flex; flex-wrap: wrap; gap: 16px; margin: 16px 0 0; font-size: 14px; font-weight: 600; }
 .route-lede { max-width: 640px; margin: 12px 0 0; font-size: 16px; line-height: 1.5; }
-.route-page .route-hero { height: auto; min-height: 520px; }
+.route-page .route-hero { position: relative; height: auto; min-height: 760px; }
 .route-page .route-hero picture { position: absolute; inset: 0; }
+.route-heroCopy { max-width: 760px; }
+.desktop-home .quote-embed {
+  display: block;
+  color: #642003;
+  font-family: var(--font-inter), "Inter", sans-serif;
+  position: absolute;
+  z-index: 3;
+  top: 40px;
+  right: 40px;
+  width: 420px;
+  max-height: calc(100% - 80px);
+  margin: 0;
+  overflow: auto;
+  background: transparent;
+  border-radius: 16px;
+  box-shadow: 0 12px 40px rgba(100, 32, 3, 0.16);
+}
+.desktop-home .quote-embed .m-quote { background: #fff; border-radius: 16px; }
+.route-mhero .m-quote { position: relative; z-index: 1; margin-top: 8px; background: #fff; border-radius: 16px; }
 .route-section { padding: 48px; background: #fff; }
 .route-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; align-items: center; }
 .route-photo { border-radius: 16px; overflow: hidden; background: #f6e7dc; }

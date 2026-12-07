@@ -5,6 +5,7 @@ import { DesktopLogo } from "@/components/site/Logo";
 import { Picture } from "@/components/site/Picture";
 import { MobileFooter, MobileNav } from "@/components/site/MobileChrome";
 import { BookingLink } from "@/components/route/BookingLink";
+import { QuoteForm } from "@/components/quote/QuoteForm";
 import { SMS, TRANSFER_LINKS, type RoutePage, type RouteFare } from "@/lib/route-pages";
 
 function money(usd: number) {
@@ -27,8 +28,8 @@ function PriceList({ fares }: { fares: RouteFare[] }) {
   );
 }
 
-function Intro({ route, hash, showEyebrow }: { route: RoutePage; hash: string; showEyebrow: boolean }) {
-  const book = { hash, pickup: route.pickup, dropoff: route.dropoff, service: route.service };
+function Intro({ route, hash, anchor, showEyebrow }: { route: RoutePage; hash: string; anchor: string; showEyebrow: boolean }) {
+  const book = { hash, anchor, pickup: route.pickup, dropoff: route.dropoff, service: route.service };
   return (
     <>
       {showEyebrow ? <p className="route-eyebrow">{route.eyebrow}</p> : null}
@@ -43,8 +44,8 @@ function Intro({ route, hash, showEyebrow }: { route: RoutePage; hash: string; s
   );
 }
 
-function Sections({ route, fares, hash }: { route: RoutePage; fares: RouteFare[]; hash: string }) {
-  const book = { hash, pickup: route.pickup, dropoff: route.dropoff, service: route.service };
+function Sections({ route, fares, hash, anchor }: { route: RoutePage; fares: RouteFare[]; hash: string; anchor: string }) {
+  const book = { hash, anchor, pickup: route.pickup, dropoff: route.dropoff, service: route.service };
   return (
     <>
       <section className="route-section route-split" aria-labelledby={`prices-${hash}`}>
@@ -82,7 +83,7 @@ function Sections({ route, fares, hash }: { route: RoutePage; fares: RouteFare[]
 
       <section className="route-section route-book" aria-labelledby={`book-${hash}`}>
         <h2 id={`book-${hash}`}>Book this ride</h2>
-        <p>Same fixed-price form as the homepage. Your pickup and drop-off are filled in, and any ad click parameters stay on the link.</p>
+        <p>Same fixed-price form as the homepage. Your pickup and drop-off are already filled in above, and you can change them before you book.</p>
         <BookingLink className="route-btn" {...book}>Book Now</BookingLink>
       </section>
 
@@ -114,18 +115,21 @@ export function RouteLanding({ route }: { route: RoutePage }) {
               <a href="/#reviews">Reviews</a>
               <a href="/#faq">FAQ</a>
             </nav>
-            <BookingLink className={styles.btn} hash="quote" {...book}>Get my quote</BookingLink>
+            <BookingLink className={styles.btn} hash="quote" anchor="book-desktop" {...book}>Get my quote</BookingLink>
           </header>
           <section className={`${styles.hero} route-hero`}>
             <Picture src="/images/hero.jpg" alt="" className={styles.heroPhoto} priority />
             <div className={styles.heroShade} />
-            <div className={styles.heroCopy}>
+            <div className={`${styles.heroCopy} route-heroCopy`}>
               <div className={styles.pill}>{route.eyebrow}</div>
               <div className={styles.badge}><span>NEW v3</span>Free Printemps VIP Shopping Pass for every passenger</div>
-              <Intro route={route} hash="quote" showEyebrow={false} />
+              <Intro route={route} hash="quote" anchor="book-desktop" showEyebrow={false} />
+            </div>
+            <div className="mobile-home quote-embed">
+              <QuoteForm sectionId="book-desktop" sourcePage={route.slug} preset={book} />
             </div>
           </section>
-          <Sections route={route} fares={route.desktopFares} hash="quote" />
+          <Sections route={route} fares={route.desktopFares} hash="quote" anchor="book-desktop" />
           <footer className={styles.footer}>
             <DesktopLogo dark />
             <div className={styles.footerTop}>
@@ -135,7 +139,7 @@ export function RouteLanding({ route }: { route: RoutePage }) {
               </div>
               <div className={styles.ctaRow}>
                 <a className={styles.btn} href={SMS}><img className={styles.smsIcon} src="/icons/sms.svg" alt="" width={20} height={20} />Text us</a>
-                <BookingLink className={styles.btn} hash="quote" {...book}>Get my quote</BookingLink>
+                <BookingLink className={styles.btn} hash="quote" anchor="book-desktop" {...book}>Get my quote</BookingLink>
               </div>
             </div>
             <div className={styles.payRow}>
@@ -164,10 +168,11 @@ export function RouteLanding({ route }: { route: RoutePage }) {
             <div className="m-heroTint" />
           </div>
           <p className="m-greenPill">Free Printemps VIP Shopping Pass</p>
-          <Intro route={route} hash="m-quote" showEyebrow />
+          <Intro route={route} hash="m-quote" anchor="book" showEyebrow />
+          <QuoteForm sectionId="book" sourcePage={route.slug} preset={book} />
         </section>
-        <Sections route={route} fares={route.mobileFares} hash="m-quote" />
-        <MobileFooter quote={<BookingLink className="m-btn" hash="m-quote" {...book}>Book Now</BookingLink>} />
+        <Sections route={route} fares={route.mobileFares} hash="m-quote" anchor="book" />
+        <MobileFooter quote={<BookingLink className="m-btn" hash="m-quote" anchor="book" {...book}>Book Now</BookingLink>} />
       </div>
     </>
   );

@@ -1,3 +1,4 @@
+import { QuoteSuccessEvent } from "@/components/quote/QuoteSuccessEvent";
 import { deliverPaymentNotices } from "@/lib/notices";
 import { markQuotePaid, sheetConfigured } from "@/lib/sheet";
 import { checkoutConnected, readPaidSession } from "@/lib/stripe";
@@ -43,6 +44,7 @@ export default async function QuoteSuccessPage({ searchParams }: { searchParams:
   const amount = session.amountUsd == null ? "—" : new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(session.amountUsd);
   return (
     <main style={card}>
+      <QuoteSuccessEvent sourcePage={session.sourcePage} attribution={session.attribution} paid={session.paid} />
       <h1>{session.paid ? "Payment received" : "Payment not completed"}</h1>
       <p>Amount <strong>{amount}</strong></p>
       <p>Quote <strong>{session.quoteId || "—"}</strong></p>

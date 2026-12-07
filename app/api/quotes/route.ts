@@ -1,5 +1,6 @@
 import { randomBytes } from "crypto";
 import { NextResponse } from "next/server";
+import { trackingFromBody } from "@/lib/attribution";
 import { deliverBookingNotices } from "@/lib/notices";
 import { readQuoteBody, validateQuote, type ValidQuote } from "@/lib/quote";
 import { appendUnpaidQuote, type SheetRow } from "@/lib/sheet";
@@ -8,7 +9,7 @@ import { checkoutConnected, checkoutReturnOrigin, createPaymentSession } from "@
 export const dynamic = "force-dynamic";
 export const maxDuration = 30;
 
-function rowFor(quote: ValidQuote, quoteId: string): SheetRow {
+function rowFor(quote: ValidQuote, quoteId: string, tracking: { source_page: string; attribution: string }): SheetRow {
   return {
     submitted_at: new Date().toISOString(),
     quote_id: quoteId,
@@ -33,6 +34,8 @@ function rowFor(quote: ValidQuote, quoteId: string): SheetRow {
     mobile: quote.mobile,
     contact_pref: quote.contactPref,
     sms_opt_in: quote.smsOptIn ? "yes" : "no",
+    source_page: tracking.source_page,
+    attribution: tracking.attribution,
     payment_status: "unpaid",
   };
 }
@@ -49,9 +52,10 @@ export async function POST(request: Request) {
   const validated = validateQuote(input);
   if (!validated.ok) return NextResponse.json({ ok: false, saved: false, message: validated.message }, { status: 400 });
 
+  const tracking = trackingFromBody(body);
   const quoteId = `q_${randomBytes(8).toString("hex")}`;
   try {
-    await appendUnpaidQuote(rowFor(validated.quote, quoteId));
+    await appendUnpaidQuote(rowFor(validated.quote, quoteId, tracking));
   } catch (error) {
     console.error("quote row was not written", error instanceof Error ? error.message : "sheet");
     const checkout = checkoutConnected() ? "" : " Checkout is not connected. No card was charged.";
@@ -83,6 +87,8 @@ export async function POST(request: Request) {
       description: `${validated.quote.pickup} to ${validated.quote.dropoff}`,
       successUrl: `${site}/quote/success?session_id={CHECKOUT_SESSION_ID}`,
       cancelUrl: `${site}/#quote`,
+      sourcePage: tracking.source_page,
+      attribution: tracking.attribution,
     });
     return NextResponse.json({ ok: true, saved: true, quoteId, url });
   } catch (error) {

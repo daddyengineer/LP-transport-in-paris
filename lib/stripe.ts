@@ -1,7 +1,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { testSecretKey, usdCents } from "@/lib/quote";
 
-export type PaidSession = { id: string; paid: boolean; amountUsd: number | null; quoteId: string; receiptUrl: string };
+export type PaidSession = { id: string; paid: boolean; amountUsd: number | null; quoteId: string; receiptUrl: string; sourcePage: string; attribution: string };
 
 const CHECKOUT_RETURN_HOSTS = new Set([
   "www.transportinparis.com",
@@ -42,6 +42,7 @@ export function checkoutConnected(): boolean {
 
 export async function createPaymentSession(input: {
   usd: number; quoteId: string; description: string; email: string; successUrl: string; cancelUrl: string;
+  sourcePage?: string; attribution?: string;
 }): Promise<string> {
   const key = secret();
   if (!key) throw new Error("checkout-not-connected");
@@ -58,6 +59,8 @@ export async function createPaymentSession(input: {
     customer_email: input.email,
     client_reference_id: input.quoteId,
     "metadata[quote_id]": input.quoteId,
+    "metadata[source_page]": (input.sourcePage || "home").slice(0, 80),
+    "metadata[attribution]": (input.attribution || "").slice(0, 500),
     billing_address_collection: "auto",
     "phone_number_collection[enabled]": "true",
     "automatic_tax[enabled]": "false",
@@ -121,7 +124,7 @@ export async function readPaidSession(sessionId: string): Promise<PaidSession | 
     return null;
   }
   const session = (await response.json()) as {
-    id?: string; payment_status?: string; amount_total?: number | null; currency?: string; metadata?: { quote_id?: string };
+    id?: string; payment_status?: string; amount_total?: number | null; currency?: string; metadata?: { quote_id?: string; source_page?: string; attribution?: string };
   };
   const paid = session.payment_status === "paid" && session.currency === "usd";
   return {
@@ -129,6 +132,8 @@ export async function readPaidSession(sessionId: string): Promise<PaidSession | 
     paid,
     amountUsd: typeof session.amount_total === "number" ? session.amount_total / 100 : null,
     quoteId: session.metadata?.quote_id?.trim() || "",
+    sourcePage: session.metadata?.source_page?.trim() || "home",
+    attribution: session.metadata?.attribution?.trim() || "",
     receiptUrl: paid ? await readReceiptUrl(sessionId, key) : "",
   };
 }
