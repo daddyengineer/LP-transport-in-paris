@@ -3,7 +3,7 @@ import { GoogleAuth, type JWTInput } from "google-auth-library";
 const HEADERS = [
   "submitted_at", "quote_id", "service", "trip_type", "pickup", "dropoff", "date", "time", "return_date", "return_time",
   "passengers", "luggage", "vehicle", "flight", "notes", "price_usd", "price_status", "printemps_passes",
-  "name", "email", "mobile", "contact_pref", "sms_opt_in", "payment_status",
+  "name", "email", "mobile", "contact_pref", "sms_opt_in", "source_page", "attribution", "payment_status",
 ] as const;
 
 const NOTICE_COLUMNS = ["invoice_sent", "payment_notice_sent", "reminder_sent"] as const;

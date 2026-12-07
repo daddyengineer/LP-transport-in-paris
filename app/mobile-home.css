@@ -725,6 +725,11 @@ video.m-poster { object-fit: cover; object-position: center center; }
 .m-footer hr { width: 100%; height: 1px; margin: 0; border: 0; background: rgba(255, 255, 255, 0.2); }
 .m-footer .m-routesLabel { font-size: 13px; font-weight: 600; }
 .m-routeLine { color: #ccc; font-size: 12px; line-height: 1.7; }
+.m-routeLine a { color: #fff; text-decoration: underline; text-underline-offset: 2px; }
+.m-menuLabel { margin: 10px 0 0; font-size: 12px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: #8c8c8c; }
+.m-route h3 a, .m-moreLinks a { color: inherit; font-weight: 700; }
+.m-moreLinks { display: flex; flex-wrap: wrap; gap: 8px 14px; margin: -8px 0 8px; font-size: 14px; }
+.m-moreLinks a { text-decoration: underline; text-underline-offset: 2px; }
 .m-copy { color: #a6a6a6; font-size: 11px; }
 
 #m-routes .m-route {
