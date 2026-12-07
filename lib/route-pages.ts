@@ -61,8 +61,8 @@ const MEET_BENEFIT = {
 };
 
 const SEAT_BENEFIT = {
-  title: "Child seats and family vans",
-  body: "Infant and booster seats can be requested in the booking notes. Vans cover families who would otherwise need more than one car.",
+  title: "Child seats, minimum fee",
+  body: "Infant and booster seats are available with a minimum fee. Add the children's ages in the booking notes. Vans cover families who would otherwise need more than one car.",
 };
 
 const PAY_FAQ = { q: "Can I pay in USD?", a: "Pay securely by card, Apple Pay, or Google Pay via Stripe. Charged in USD." };
@@ -149,8 +149,8 @@ export const ROUTE_PAGES: RoutePage[] = [
     pickup: "Le Marais hotel, Paris",
     dropoff: "Disneyland Paris",
     service: "private",
-    bullets: ["Free child seats, large family vans", "Direct from CDG or your Paris hotel"],
-    mobileFares: fares([145, 210, 360]),
+    bullets: ["Child seats, minimum fee, large family vans", "Direct from CDG or your Paris hotel"],
+    mobileFares: fares([275, 400, 690]),
     desktopFares: fares([275, 400, 690]),
     benefits: [
       SHARED_BENEFITS[0],
@@ -166,7 +166,7 @@ export const ROUTE_PAGES: RoutePage[] = [
       PAY_FAQ,
       CANCEL_FAQ,
     ],
-    priceNote: `${CARD_NOTE} The mobile and desktop homepage cards currently list different Disneyland from-prices; this page shows the card that matches your screen.`,
+    priceNote: CARD_NOTE,
   },
   {
     slug: "versailles-day-trip",
@@ -183,7 +183,7 @@ export const ROUTE_PAGES: RoutePage[] = [
     dropoff: "Palace of Versailles",
     service: "private",
     bullets: ["Driver waits during your visit", "Palace ticket option"],
-    mobileFares: fares([115, 165, 290]),
+    mobileFares: fares([450, 580, 850]),
     desktopFares: fares([450, 580, 850]),
     benefits: [
       SHARED_BENEFITS[0],
@@ -199,7 +199,7 @@ export const ROUTE_PAGES: RoutePage[] = [
       PAY_FAQ,
       CANCEL_FAQ,
     ],
-    priceNote: `${CARD_NOTE} The mobile and desktop homepage cards currently list different Versailles from-prices; this page shows the card that matches your screen.`,
+    priceNote: CARD_NOTE,
   },
 ];
 
