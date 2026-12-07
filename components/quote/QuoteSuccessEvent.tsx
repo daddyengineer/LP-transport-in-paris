@@ -1,14 +1,28 @@
 "use client";
 
-import { useEffect, useRef } from "react";
-import { pushQuoteEvent } from "@/lib/attribution";
+import { useEffect } from "react";
+import { pushPurchaseOnce } from "@/lib/attribution";
 
-export function QuoteSuccessEvent({ sourcePage, attribution, paid }: { sourcePage: string; attribution: string; paid: boolean }) {
-  const sent = useRef(false);
+export function QuoteSuccessEvent({
+  quoteId,
+  sessionId,
+  value,
+  currency,
+  sourcePage,
+  attribution,
+  paid,
+}: {
+  quoteId: string;
+  sessionId: string;
+  value: number | null;
+  currency: "USD";
+  sourcePage: string;
+  attribution: string;
+  paid: boolean;
+}) {
   useEffect(() => {
-    if (!paid || sent.current) return;
-    sent.current = true;
-    pushQuoteEvent("quote_success", sourcePage, attribution);
-  }, [attribution, paid, sourcePage]);
+    if (!paid || currency !== "USD") return;
+    pushPurchaseOnce(window.sessionStorage, { quoteId, sessionId, value, sourcePage, attribution });
+  }, [attribution, currency, paid, quoteId, sessionId, sourcePage, value]);
   return null;
 }
