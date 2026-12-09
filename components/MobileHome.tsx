@@ -134,7 +134,6 @@ export default function MobileHome() {
           <span className="m-serviceThumb"><Picture src="/images/service-airport.jpg" alt="Chauffeur beside a black van at the airport" /></span>
           <span><strong>Airport Transfer</strong><p>CDG, Orly, Beauvais ↔ hotel or Airbnb.</p><em>from $140  ·  Learn more →</em></span>
         </button>
-        <p className="m-moreLinks"><a href="/cdg-airport-transfer">CDG airport transfer</a><a href="/orly-airport-transfer">Orly airport transfer</a></p>
         <button className="m-service" type="button" onClick={() => { quoteRef.current?.patch({ service: "hourly" }); go("m-quote"); }}>
           <span className="m-serviceThumb"><Picture src="/images/service-chauffeur.jpg" alt="Travelers with a chauffeur near the Eiffel Tower" /></span>
           <span><strong>Private Chauffeur</strong><p>Hourly driver — dinners, shopping, evenings.</p><em>from $115  ·  Learn more →</em></span>
@@ -143,7 +142,6 @@ export default function MobileHome() {
           <span className="m-serviceThumb"><Picture src="/images/service-trip.jpg" alt="Travelers beside a van at the Arc de Triomphe" /></span>
           <span><strong>Private Trip</strong><p>Versailles, Normandy, Champagne, Disneyland.</p><em>from $450  ·  Learn more →</em></span>
         </button>
-        <p className="m-moreLinks"><a href="/disneyland-paris-transfer">Disneyland Paris transfer</a><a href="/versailles-day-trip">Versailles day trip</a></p>
         <div className="m-meet">
           <strong>Meet & Greet at CDG</strong>
           <p>1. Your driver tracks your flight and waits inside arrivals with a name sign.</p>
