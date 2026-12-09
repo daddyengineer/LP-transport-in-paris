@@ -78,8 +78,6 @@ export function MobileFooter({ quote }: { quote: React.ReactNode }) {
           <span key={link.href}>{index > 0 ? " · " : ""}<a href={link.href}>{link.label}</a></span>
         ))}
       </p>
-      <p className="m-routesLabel">Routes</p>
-      <p className="m-routeLine">CDG airport transfer · Orly transfer · Beauvais transfer · Disneyland Paris · Versailles trip · Normandy day trip</p>
       <p className="m-copy">© 2026 transportinparis.com · Terms · Cancellation · Privacy<br />Owned and operated by Travel Kif SAS | SIREN: 834 298 242</p>
     </footer>
   );
