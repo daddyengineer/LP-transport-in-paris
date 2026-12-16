@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  createFunnelTracker,
   pushBeginCheckout,
   pushEvent,
   pushPurchaseOnce,
@@ -75,6 +76,27 @@ test("submission body keeps the same attribution fields", () => {
   });
   assert.equal(tracked.source_page, "orly-airport-transfer");
   assert.equal(tracked.attribution, "gclid=click-1&utm_source=google");
+});
+
+test("form start and step events push once and do not clear ecommerce", () => {
+  const { dataLayer, restore } = withWindow("?gclid=abc&utm_source=google");
+  try {
+    const funnel = createFunnelTracker("cdg-airport-transfer");
+    assert.equal(funnel.once("form_start"), true);
+    assert.equal(funnel.once("form_start"), false);
+    assert.equal(funnel.once("step1_complete"), true);
+    assert.equal(funnel.once("step1_complete"), false);
+    assert.equal(funnel.once("step2_complete"), true);
+    assert.equal(dataLayer.length, 3);
+    assert.deepEqual(dataLayer.map((item) => item.event), ["form_start", "step1_complete", "step2_complete"]);
+    assert.equal(dataLayer[0].ecommerce, undefined);
+    assert.equal(dataLayer[0].gclid, "abc");
+    assert.equal(dataLayer[0].utm_source, "google");
+    assert.equal(dataLayer[0].source_page, "cdg-airport-transfer");
+    assert.equal(dataLayer[0].email, undefined);
+  } finally {
+    restore();
+  }
 });
 
 test("quote_submit stays a single dataLayer push", () => {

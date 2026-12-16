@@ -147,6 +147,7 @@
   overflow-wrap: break-word;
 }
 .m-stack { display: flex; flex-direction: column; gap: 10px; width: 100%; }
+#m-quote, #book, #quote, #book-desktop { scroll-margin-top: 72px; }
 .mobile-home a.m-btn,
 .mobile-home button.m-btn {
   display: flex;
@@ -170,11 +171,17 @@
   overflow: visible;
 }
 .mobile-home a.m-btnLight,
-.mobile-home button.m-btnLight {
+.mobile-home button.m-btnLight,
+.mobile-home a.m-btn.m-btnGhost,
+.mobile-home button.m-btn.m-btnGhost {
   background: #fff;
   color: #642003;
   border: 1px solid #642003;
 }
+.m-payActions { display: flex; flex-direction: column; gap: 10px; }
+.m-quoteNote { margin: 0; color: #5c4033; font-size: 14px; line-height: 1.45; }
+.m-quoteNote a { font-weight: 700; }
+.m-heroPrice { font-size: 14px; font-weight: 700; }
 .m-btn img { width: 20px; height: 20px; }
 .m-checks {
   display: flex;

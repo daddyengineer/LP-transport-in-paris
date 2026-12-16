@@ -90,7 +90,7 @@ function money(usd: number) {
 
 export default function MobileHome() {
   const quoteRef = useRef<QuoteFormHandle>(null);
-  const [vehicleId, setVehicleId] = useState("premium-van");
+  const [vehicleId, setVehicleId] = useState("compact-suv");
   const [filter, setFilter] = useState("All");
   const [openFaq, setOpenFaq] = useState<number[]>([0, 1]);
   const [fineOpen, setFineOpen] = useState(true);
@@ -122,11 +122,21 @@ export default function MobileHome() {
         <h1>Paris Made Effortless</h1>
         <p className="m-lead">Private airport transfers &amp; chauffeurs for North American travelers. Fixed price in USD, English-speaking drivers, we track your flight.</p>
         <div className="m-stack">
-          <a className="m-btn" href="#m-quote" onClick={(event) => { event.preventDefault(); go("m-quote"); }}>Book Now !</a>
+          <a className="m-btn" href="#m-quote" onClick={(event) => { event.preventDefault(); go("m-quote"); }}>Get my fixed price</a>
           <a className="m-btn m-btnLight" href={SMS}><img src="/icons/sms.svg" alt="" width={20} height={20} />Text us</a>
         </div>
         <p className="m-checks"><span>✓ Fixed price</span><span>✓ English-speaking</span><span>✓ Flight tracking</span></p>
+        <p className="m-heroPrice">CDG → Paris from $140</p>
       </section>
+
+      <QuoteForm
+        ref={quoteRef}
+        sectionId="m-quote"
+        sourcePage="home"
+        vehicleId={vehicleId}
+        onVehicleId={setVehicleId}
+        onChangeVehicle={() => go("m-fleet")}
+      />
 
       <section className="m-section" id="m-services" data-section="services">
         <h2>How can we help in Paris?</h2>
@@ -172,7 +182,7 @@ export default function MobileHome() {
                     <p className="m-model">{item.model}</p>
                   </div>
                   <div className="m-fleetActions">
-                    {selected ? <span className="m-selected">✓ Selected</span> : <button className="m-select" type="button" onClick={(event) => { event.stopPropagation(); setVehicleId(item.id); }}>Select</button>}
+                    {selected ? <span className="m-selected">✓ Selected</span> : <button className="m-select" type="button" onClick={(event) => { event.stopPropagation(); setVehicleId(item.id); go("m-quote"); }}>Select</button>}
                   </div>
                 </div>
               </article>
@@ -315,15 +325,6 @@ export default function MobileHome() {
           ))}
         </div>
       </section>
-
-      <QuoteForm
-        ref={quoteRef}
-        sectionId="m-quote"
-        sourcePage="home"
-        vehicleId={vehicleId}
-        onVehicleId={setVehicleId}
-        onChangeVehicle={() => go("m-fleet")}
-      />
 
       <section className="m-section m-faq" id="m-faq" data-section="faq">
         <h2>FAQ</h2>
