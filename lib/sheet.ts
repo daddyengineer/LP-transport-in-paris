@@ -3,7 +3,7 @@ import { GoogleAuth, type JWTInput } from "google-auth-library";
 const HEADERS = [
   "submitted_at", "quote_id", "service", "trip_type", "pickup", "dropoff", "date", "time", "return_date", "return_time",
   "passengers", "luggage", "vehicle", "flight", "notes", "price_usd", "price_status", "printemps_passes",
-  "name", "email", "mobile", "contact_pref", "sms_opt_in", "payment_status",
+  "name", "email", "mobile", "contact_pref", "sms_opt_in", "source_page", "attribution", "payment_status",
 ] as const;
 
 const NOTICE_COLUMNS = ["invoice_sent", "payment_notice_sent", "reminder_sent"] as const;
@@ -201,7 +201,9 @@ export async function markQuotePaid(quoteId: string): Promise<boolean> {
   if (table.headers.indexOf("quote_id") < 0) return false;
   const rowIndex = table.rows.findIndex((row, index) => index > 0 && cell(row, table.headers, "quote_id") === quoteId);
   if (rowIndex < 0) return false;
-  const statusCol = await ensureHeader(table, "payment_status");
+  const currentCol = table.headers.indexOf("payment_status");
+  if (currentCol >= 0 && cell(table.rows[rowIndex], table.headers, "payment_status") === "paid") return true;
+  const statusCol = currentCol >= 0 ? currentCol : await ensureHeader(table, "payment_status");
   await writeCell(table, rowIndex, statusCol, "paid");
   return true;
 }

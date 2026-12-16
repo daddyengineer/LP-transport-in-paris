@@ -147,6 +147,7 @@
   overflow-wrap: break-word;
 }
 .m-stack { display: flex; flex-direction: column; gap: 10px; width: 100%; }
+#m-quote, #book, #quote, #book-desktop { scroll-margin-top: 72px; }
 .mobile-home a.m-btn,
 .mobile-home button.m-btn {
   display: flex;
@@ -170,11 +171,17 @@
   overflow: visible;
 }
 .mobile-home a.m-btnLight,
-.mobile-home button.m-btnLight {
+.mobile-home button.m-btnLight,
+.mobile-home a.m-btn.m-btnGhost,
+.mobile-home button.m-btn.m-btnGhost {
   background: #fff;
   color: #642003;
   border: 1px solid #642003;
 }
+.m-payActions { display: flex; flex-direction: column; gap: 10px; }
+.m-quoteNote { margin: 0; color: #5c4033; font-size: 14px; line-height: 1.45; }
+.m-quoteNote a { font-weight: 700; }
+.m-heroPrice { font-size: 14px; font-weight: 700; }
 .m-btn img { width: 20px; height: 20px; }
 .m-checks {
   display: flex;
@@ -252,6 +259,7 @@
   overflow: hidden;
 }
 .m-fleetPhoto picture, .m-fleetPhoto img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.m-fleetPhoto.isFlipped img { transform: scaleX(-1); }
 .m-fleetBody {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -264,7 +272,7 @@
   min-width: 0;
 }
 .m-badges { grid-area: badges; display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
-.m-badges span, .m-save {
+.m-badges span {
   padding: 4px 8px;
   border: 1px solid #c7c7c7;
   border-radius: 999px;
@@ -293,7 +301,6 @@
 .m-priceLine small, .m-per { color: #8c8c8c; font-size: 9px; }
 .m-priceLine s { color: #8c8c8c; font-size: 11px; }
 .m-priceLine b { font-family: var(--font-outfit), "Outfit", sans-serif; font-size: 18px; font-weight: 700; }
-.m-save { border-color: #ffa100; background: #fff0eb; font-weight: 600; padding: 3px 6px; }
 .m-fleetActions { grid-area: actions; display: flex; align-items: center; justify-content: flex-end; align-self: end; gap: 6px; margin: 0; }
 .mobile-home button.m-select,
 .mobile-home .m-selected {
@@ -725,6 +732,11 @@ video.m-poster { object-fit: cover; object-position: center center; }
 .m-footer hr { width: 100%; height: 1px; margin: 0; border: 0; background: rgba(255, 255, 255, 0.2); }
 .m-footer .m-routesLabel { font-size: 13px; font-weight: 600; }
 .m-routeLine { color: #ccc; font-size: 12px; line-height: 1.7; }
+.m-routeLine a { color: #fff; text-decoration: underline; text-underline-offset: 2px; }
+.m-menuLabel { margin: 10px 0 0; font-size: 12px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: #8c8c8c; }
+.m-route h3 a, .m-moreLinks a { color: inherit; font-weight: 700; }
+.m-moreLinks { display: flex; flex-wrap: wrap; gap: 8px 14px; margin: -8px 0 8px; font-size: 14px; }
+.m-moreLinks a { text-decoration: underline; text-underline-offset: 2px; }
 .m-copy { color: #a6a6a6; font-size: 11px; }
 
 #m-routes .m-route {

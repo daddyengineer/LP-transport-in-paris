@@ -1,12 +1,10 @@
 import type { MetadataRoute } from "next";
+import { SITE } from "@/lib/route-pages";
 
 export default function robots(): MetadataRoute.Robots {
   return {
-    rules: {
-      userAgent: "*",
-      allow: "/",
-      disallow: ["/api/", "/quote/success"],
-    },
-    sitemap: "https://www.transportinparis.com/sitemap.xml",
+    rules: { userAgent: "*", allow: "/" },
+    sitemap: `${SITE}/sitemap.xml`,
+    host: SITE,
   };
 }

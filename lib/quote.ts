@@ -1,5 +1,11 @@
+import { isParisIntraMuros } from "@/lib/paris";
+
+export const QUOTE_REPLY_HOURS = 2;
+
+export const QUOTE_REQUEST_MESSAGE = `Request received. We'll reply within ${QUOTE_REPLY_HOURS} hours with your fixed price. No card was charged. You can also text us at +1 (332) 296-1375.`;
+
 export const VEHICLES = [
-  { id: "premium-van", name: "Premium Van", pax: 7, bags: 7, fromPrice: 210 },
+  { id: "premium-van", name: "Premium Van", pax: 7, bags: 6, fromPrice: 210 },
   { id: "vip-van", name: "VIP Van", pax: 8, bags: 8, fromPrice: 230 },
   { id: "economy-van", name: "Economy Van", pax: 7, bags: 6, fromPrice: 175 },
   { id: "compact-suv", name: "Compact SUV", pax: 3, bags: 2, fromPrice: 140 },
@@ -56,7 +62,22 @@ export function placeId(value: string): string | null {
   const text = value.trim();
   if (!text) return null;
   for (const place of PLACES) if (place.patterns.some((pattern) => pattern.test(text))) return place.id;
+  if (isParisIntraMuros(text)) return "paris";
   return null;
+}
+
+export function suitableVehicle(passengers: number, luggage: number, preferredId?: string): Vehicle {
+  const preferred = preferredId ? vehicleById(preferredId) : undefined;
+  if (preferred && preferred.pax >= passengers && preferred.bags >= luggage) return preferred;
+  const fits = VEHICLES.filter((vehicle) => vehicle.pax >= passengers && vehicle.bags >= luggage).sort((a, b) => a.fromPrice - b.fromPrice || a.pax - b.pax);
+  if (fits[0]) return fits[0];
+  const byPax = [...VEHICLES].filter((vehicle) => vehicle.pax >= passengers).sort((a, b) => b.bags - a.bags || a.fromPrice - b.fromPrice);
+  return byPax[0] ?? VEHICLES.find((vehicle) => vehicle.id === "big-van") ?? VEHICLES[0];
+}
+
+export function checkoutIntent(body: unknown): "pay" | "quote" {
+  if (!body || typeof body !== "object") return "pay";
+  return (body as { intent?: unknown }).intent === "quote" ? "quote" : "pay";
 }
 
 export function vehicleById(id: string): Vehicle | undefined {
@@ -160,5 +181,5 @@ export function validateQuote(input: QuoteInput): { ok: true; quote: ValidQuote 
 
 export function testSecretKey(value: string | undefined): string | null {
   const key = value?.trim() ?? "";
-  return /^sk_(?:test|live)_[A-Za-z0-9]+$/.test(key) ? key : null;
+  return /^(?:sk|rk)_(?:test|live)_[A-Za-z0-9]+$/.test(key) ? key : null;
 }
