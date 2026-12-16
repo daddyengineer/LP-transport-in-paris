@@ -10,7 +10,9 @@ const SOURCE_PAGES = new Set([
 
 const PRIVATE_KEYS = /^(email|e-mail|phone|mobile|name|full_?name|first_?name|last_?name)$/i;
 
-export type QuoteEventName = "quote_submit";
+export type QuoteEventName = "quote_submit" | "form_start" | "step1_complete" | "step2_complete";
+
+export type FunnelEventName = "form_start" | "step1_complete" | "step2_complete";
 
 export type PushEventOptions = {
   eventCallback?: () => void;
@@ -80,6 +82,18 @@ export function pushEvent(name: string, payload: Record<string, unknown> = {}, o
     event.eventTimeout = 1000;
   }
   layer.push(event);
+}
+
+export function createFunnelTracker(sourcePage: string) {
+  const seen = new Set<FunnelEventName>();
+  return {
+    once(name: FunnelEventName) {
+      if (seen.has(name)) return false;
+      seen.add(name);
+      pushQuoteEvent(name, sourcePage);
+      return true;
+    },
+  };
 }
 
 export function pushQuoteEvent(name: QuoteEventName, sourcePage: string, savedSearch = "") {

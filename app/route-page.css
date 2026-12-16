@@ -15,6 +15,8 @@
   text-decoration: none;
 }
 .route-btnLight { background: #fff; color: #642003; border: 1px solid #642003; }
+.mobile-home a.route-btn { color: #fff; }
+.mobile-home a.route-btn.route-btnLight { color: #642003; }
 .route-btn img { width: 20px; height: 20px; }
 .route-cta { display: flex; gap: 12px; margin-top: 20px; }
 .route-checks { display: flex; flex-wrap: wrap; gap: 16px; margin: 16px 0 0; font-size: 14px; font-weight: 600; }

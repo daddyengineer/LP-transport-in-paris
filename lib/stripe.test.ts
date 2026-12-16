@@ -162,6 +162,36 @@ test("a missing webhook secret returns 500 and is not logged", async () => {
   }
 });
 
+test("a signed async payment success marks the same quote paid", async () => {
+  const now = 1_700_000_000;
+  const payload = JSON.stringify({
+    type: "checkout.session.async_payment_succeeded",
+    data: {
+      object: {
+        payment_status: "paid",
+        currency: "usd",
+        amount_total: 14000,
+        metadata: { quote_id: PAID_QUOTE },
+      },
+    },
+  });
+  const marked: string[] = [];
+  const result = await handleStripeWebhook({
+    payload,
+    signature: webhookSignature(payload, WEBHOOK_SECRET, now),
+    secret: WEBHOOK_SECRET,
+    nowSeconds: now,
+    markPaid: async (quoteId) => {
+      marked.push(quoteId);
+      return true;
+    },
+  });
+  assert.equal(result.status, 200);
+  assert.equal(result.markedQuoteId, PAID_QUOTE);
+  assert.equal(result.amountUsd, 140);
+  assert.deepEqual(marked, [PAID_QUOTE]);
+});
+
 test("a signed checkout.session.completed marks the quote paid once", async () => {
   const now = 1_700_000_000;
   const payload = JSON.stringify({

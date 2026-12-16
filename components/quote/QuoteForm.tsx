@@ -1,8 +1,8 @@
 "use client";
 
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
-import { pushBeginCheckout, pushEvent, pushQuoteEvent, quoteCommercePayload, trackingFields } from "@/lib/attribution";
-import { priceQuote, validateQuote, VEHICLES, type QuoteInput } from "@/lib/quote";
+import { createFunnelTracker, pushBeginCheckout, pushEvent, pushQuoteEvent, quoteCommercePayload, trackingFields } from "@/lib/attribution";
+import { priceQuote, QUOTE_REPLY_HOURS, suitableVehicle, validateQuote, VEHICLES, type QuoteInput } from "@/lib/quote";
 
 const SMS = `sms:+13322961375?body=${encodeURIComponent("Hi, I'd like a private airport transfer in Paris.")}`;
 
@@ -194,8 +194,12 @@ type Props = {
 };
 
 export const QuoteForm = forwardRef<QuoteFormHandle, Props>(function QuoteForm({ sectionId, sourcePage, preset, vehicleId: vehicleIdProp, onVehicleId, onChangeVehicle }, ref) {
-  const [ownVehicleId, setOwnVehicleId] = useState("premium-van");
+  const [ownVehicleId, setOwnVehicleId] = useState("compact-suv");
   const vehicleId = vehicleIdProp ?? ownVehicleId;
+  const funnelRef = useRef<ReturnType<typeof createFunnelTracker> | null>(null);
+  if (!funnelRef.current) funnelRef.current = createFunnelTracker(sourcePage);
+  const manualVehicleId = useRef<string | null>(null);
+  const echoedVehicleId = useRef<string | null>(null);
   const [step, setStep] = useState(1);
   const [notesOpen, setNotesOpen] = useState(false);
   const [suggest, setSuggest] = useState<"pickup" | "dropoff" | "">("");
@@ -205,7 +209,7 @@ export const QuoteForm = forwardRef<QuoteFormHandle, Props>(function QuoteForm({
   const [busy, setBusy] = useState(false);
   const [trip, setTrip] = useState<Trip>({
     service: preset?.service || "airport", tripType: "oneway", pickup: preset?.pickup || "", dropoff: preset?.dropoff || "", date: "", time: "",
-    returnDate: "", returnTime: "", passengers: 1, luggage: 1, vehicleId: "premium-van",
+    returnDate: "", returnTime: "", passengers: 1, luggage: 1, vehicleId: "compact-suv",
     flight: "", notes: "",
   });
   const [contact, setContact] = useState<Contact>({ name: "", email: "", mobile: "", contactPref: "text" });
@@ -239,16 +243,47 @@ export const QuoteForm = forwardRef<QuoteFormHandle, Props>(function QuoteForm({
   const dateId = sectionId === "m-quote" ? "m-date" : `${sectionId}-date`;
   const returnDateId = sectionId === "m-quote" ? "m-return-date" : `${sectionId}-return-date`;
 
+  function touch() {
+    funnelRef.current?.once("form_start");
+  }
+
   function patchTrip(patch: Partial<Trip>) {
+    touch();
     setTrip((prev) => ({ ...prev, ...patch }));
     setError("");
     setNotice("");
   }
 
+  function bump(field: "passengers" | "luggage", delta: number, min: number, max: number) {
+    touch();
+    setTrip((prev) => ({ ...prev, [field]: Math.min(max, Math.max(min, prev[field] + delta)) }));
+    setError("");
+    setNotice("");
+  }
+
   function chooseVehicle(id: string) {
+    touch();
+    manualVehicleId.current = id;
     setOwnVehicleId(id);
     onVehicleId?.(id);
   }
+
+  useEffect(() => {
+    if (!vehicleIdProp) return;
+    if (echoedVehicleId.current === vehicleIdProp) {
+      echoedVehicleId.current = null;
+      return;
+    }
+    manualVehicleId.current = vehicleIdProp;
+  }, [vehicleIdProp]);
+
+  useEffect(() => {
+    const next = suitableVehicle(current.passengers, current.luggage, manualVehicleId.current ?? undefined);
+    if (next.id === vehicleId) return;
+    echoedVehicleId.current = next.id;
+    setOwnVehicleId(next.id);
+    onVehicleId?.(next.id);
+  }, [current.passengers, current.luggage, onVehicleId, vehicleId, vehicleIdProp]);
 
   function stepOneError() {
     const result = validateQuote(toInput({ ...current, passengers: 1, luggage: 0 }, FILLER));
@@ -262,7 +297,7 @@ export const QuoteForm = forwardRef<QuoteFormHandle, Props>(function QuoteForm({
     return result.message;
   }
 
-  async function submit() {
+  async function submit(intent: "pay" | "quote") {
     const input = toInput(current, contact);
     const validated = validateQuote(input);
     if (!validated.ok) {
@@ -278,7 +313,7 @@ export const QuoteForm = forwardRef<QuoteFormHandle, Props>(function QuoteForm({
       const response = await fetch("/api/quotes", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...input, ...trackingFields(window.location.search, sourcePage) }),
+        body: JSON.stringify({ ...input, ...trackingFields(window.location.search, sourcePage), intent }),
       });
       const data = await response.json();
       const quoteId = data && typeof data.quoteId === "string" ? data.quoteId : "";
@@ -287,7 +322,7 @@ export const QuoteForm = forwardRef<QuoteFormHandle, Props>(function QuoteForm({
       const value = price.status === "quoted" && typeof price.usd === "number" ? price.usd : null;
       const commerce = quoteCommercePayload({ transactionId: quoteId, sourcePage, search: window.location.search, value });
       if (saved) pushEvent("generate_lead", commerce);
-      if (checkoutUrl) {
+      if (intent === "pay" && checkoutUrl) {
         leaving = true;
         if (quoteId) pushBeginCheckout(commerce, checkoutUrl);
         else window.location.assign(checkoutUrl);
@@ -303,13 +338,15 @@ export const QuoteForm = forwardRef<QuoteFormHandle, Props>(function QuoteForm({
   }
 
   const ideas = PLACES.filter((place) => place.toLowerCase().includes((suggest === "pickup" ? current.pickup : current.dropoff).trim().toLowerCase())).slice(0, 4);
-  const payLabel = price.status === "quoted" && price.usd != null ? `Pay ${money(price.usd)} securely` : "Submit quote request";
+  const priced = price.status === "quoted" && price.usd != null;
+  const payLabel = priced ? `Pay ${money(price.usd)} securely` : "Request a quote";
+  const quoteNote = `We'll reply within ${QUOTE_REPLY_HOURS} hours with your fixed price. No card needed.`;
 
   return (
     <section className="m-section m-quote" id={sectionId} data-section="quote" data-source-page={sourcePage}>
       <h2>Get my fixed-price quote</h2>
       <p className="m-sub">3 quick steps. See your fixed price after step 1.</p>
-      <form className="m-card" onSubmit={(event) => { event.preventDefault(); if (step === 1) { const message = stepOneError(); if (message) setError(message); else { setError(""); setStep(2); } } else if (step === 2) { const message = stepTwoError(); if (message) setError(message); else { setError(""); setStep(3); } } else void submit(); }}>
+      <form className="m-card" onSubmit={(event) => { event.preventDefault(); if (step === 1) { const message = stepOneError(); if (message) setError(message); else { setError(""); funnelRef.current?.once("form_start"); funnelRef.current?.once("step1_complete"); setStep(2); } } else if (step === 2) { const message = stepTwoError(); if (message) setError(message); else { setError(""); funnelRef.current?.once("form_start"); funnelRef.current?.once("step2_complete"); setStep(3); } } else void submit(priced ? "pay" : "quote"); }}>
         <div className="m-progress" aria-hidden="true">{[1, 2, 3].map((index) => <i key={index} className={step >= index ? "isOn" : ""} />)}</div>
         <div className="m-steps">
           <span className={step === 1 ? "isOn" : ""}>{step > 1 ? "✓ Trip" : "1 Trip"}</span>
@@ -381,25 +418,25 @@ export const QuoteForm = forwardRef<QuoteFormHandle, Props>(function QuoteForm({
 
         {step === 2 ? (
           <>
-            <div className="m-priceBox">
-              <header><span>Your fixed price</span><strong>{price.status === "quoted" && price.usd != null ? money(price.usd) : "We'll confirm"}</strong></header>
+            <div className="m-priceBox" data-price-status={price.status} data-vehicle-id={vehicle.id}>
+              <header><span>{priced ? "Your fixed price" : "No card needed"}</span><strong>{priced ? money(price.usd) : `${QUOTE_REPLY_HOURS} hours`}</strong></header>
               <p>{current.pickup || "Pickup"} → {current.dropoff || "Drop-off"} · {current.date} · {current.time}</p>
-              <p>All-inclusive: tolls, waiting time, luggage. No surge.</p>
+              {priced ? <p>All-inclusive: tolls, waiting time, luggage. No surge.</p> : <p className="m-quoteNote">This stop isn't on our fixed-price list. Continue to request a quote. {quoteNote}</p>}
             </div>
             <h3>Passengers & luggage</h3>
             <div className="m-split">
               <div className="m-field m-grow"><span>Passengers *</span>
                 <div className="m-stepper">
-                  <button type="button" aria-label="Fewer passengers" onClick={() => patchTrip({ passengers: Math.max(1, current.passengers - 1) })}>–</button>
+                  <button type="button" aria-label="Fewer passengers" onClick={() => bump("passengers", -1, 1, 16)}>–</button>
                   <b>{current.passengers}</b>
-                  <button type="button" aria-label="More passengers" onClick={() => patchTrip({ passengers: Math.min(16, current.passengers + 1) })}>+</button>
+                  <button type="button" aria-label="More passengers" onClick={() => bump("passengers", 1, 1, 16)}>+</button>
                 </div>
               </div>
               <div className="m-field m-grow"><span>Luggage pieces</span>
                 <div className="m-stepper">
-                  <button type="button" aria-label="Less luggage" onClick={() => patchTrip({ luggage: Math.max(0, current.luggage - 1) })}>–</button>
+                  <button type="button" aria-label="Less luggage" onClick={() => bump("luggage", -1, 0, 16)}>–</button>
                   <b>{current.luggage}</b>
-                  <button type="button" aria-label="More luggage" onClick={() => patchTrip({ luggage: Math.min(16, current.luggage + 1) })}>+</button>
+                  <button type="button" aria-label="More luggage" onClick={() => bump("luggage", 1, 0, 16)}>+</button>
                 </div>
               </div>
             </div>
@@ -437,19 +474,19 @@ export const QuoteForm = forwardRef<QuoteFormHandle, Props>(function QuoteForm({
               <div><span>Route</span><span>{current.pickup} → {current.dropoff}</span></div>
               <div><span>Date</span><span>{current.date} · {current.time}</span></div>
               <div><span>Vehicle</span><span>{vehicle.name}</span></div>
-              <div><span>Fixed price</span><strong>{price.status === "quoted" && price.usd != null ? money(price.usd) : "We'll confirm"}</strong></div>
+              <div><span>Fixed price</span><strong>{priced ? money(price.usd) : "Quote request"}</strong></div>
               <p>🎁 {current.passengers} Printemps VIP {current.passengers === 1 ? "pass" : "passes"} included</p>
             </div>
             <h3>Your contact details</h3>
             <label className="m-field"><span>Full name *</span>
-              <input className="m-input" placeholder="Jane Doe" value={contact.name} onChange={(event) => setContact({ ...contact, name: event.target.value })} />
+              <input className="m-input" placeholder="Jane Doe" value={contact.name} onChange={(event) => { touch(); setContact({ ...contact, name: event.target.value }); }} />
             </label>
             <label className="m-field"><span>Email *</span>
-              <input className="m-input" type="email" placeholder="jane.doe@gmail.com" value={contact.email} onBlur={() => { const result = validateQuote(toInput(current, { ...FILLER, email: contact.email, name: contact.name || FILLER.name })); if (!result.ok && /email|Did you mean/i.test(result.message)) setError(result.message); }} onChange={(event) => { setContact({ ...contact, email: event.target.value }); setError(""); }} />
+              <input className="m-input" type="email" placeholder="jane.doe@gmail.com" value={contact.email} onBlur={() => { const result = validateQuote(toInput(current, { ...FILLER, email: contact.email, name: contact.name || FILLER.name })); if (!result.ok && /email|Did you mean/i.test(result.message)) setError(result.message); }} onChange={(event) => { touch(); setContact({ ...contact, email: event.target.value }); setError(""); }} />
             </label>
             <label className="m-field"><span>Mobile number *</span>
               <span className="m-phone"><span className="m-ccode">🇺🇸 +1</span>
-                <input className="m-input" inputMode="tel" placeholder="(212) 555-0147" value={contact.mobile} onBlur={() => { const result = validateQuote(toInput(current, { ...contact, name: contact.name || FILLER.name, email: contact.email || FILLER.email })); if (!result.ok && /digits/i.test(result.message)) setError(result.message); }} onChange={(event) => { setContact({ ...contact, mobile: formatPhone(event.target.value) }); setError(""); }} />
+                <input className="m-input" inputMode="tel" placeholder="(212) 555-0147" value={contact.mobile} onBlur={() => { const result = validateQuote(toInput(current, { ...contact, name: contact.name || FILLER.name, email: contact.email || FILLER.email })); if (!result.ok && /digits/i.test(result.message)) setError(result.message); }} onChange={(event) => { touch(); setContact({ ...contact, mobile: formatPhone(event.target.value) }); setError(""); }} />
               </span>
               <small className="m-help">Auto-formatted for +1</small>
             </label>
@@ -462,7 +499,12 @@ export const QuoteForm = forwardRef<QuoteFormHandle, Props>(function QuoteForm({
             </div>
             {error ? <p className="m-error" role="alert">{error}</p> : null}
             {notice ? <p className="m-okMsg" data-quote-id={quoteId}>{notice}{quoteId ? ` Quote ${quoteId}.` : ""}</p> : null}
-            <button className="m-btn" type="submit" disabled={busy}>{busy ? "Saving…" : payLabel}</button>
+            {priced ? null : <p className="m-quoteNote">{quoteNote} Questions? <a href={SMS}>Text us</a></p>}
+            <div className="m-payActions">
+              <button className="m-btn" type="submit" disabled={busy}>{busy ? "Saving…" : payLabel}</button>
+              {priced ? <button className="m-btn m-btnGhost" type="button" disabled={busy} onClick={() => void submit("quote")}>Request a quote</button> : null}
+            </div>
+            {priced ? <p className="m-quoteNote">{quoteNote} Questions? <a href={SMS}>Text us</a></p> : null}
             <p className="m-trust">Free cancellation up to 24h · No surge · Stripe</p>
             <p className="m-chat">Questions? <a href={SMS}>Chat with us</a></p>
             <button className="m-textBtn" type="button" onClick={() => { setError(""); setStep(2); }}>Back</button>

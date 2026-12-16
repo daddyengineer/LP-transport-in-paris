@@ -2,7 +2,7 @@ import { randomBytes } from "crypto";
 import { NextResponse } from "next/server";
 import { trackingFromBody } from "@/lib/attribution";
 import { deliverBookingNotices } from "@/lib/notices";
-import { readQuoteBody, validateQuote, type ValidQuote } from "@/lib/quote";
+import { checkoutIntent, QUOTE_REQUEST_MESSAGE, readQuoteBody, validateQuote, type ValidQuote } from "@/lib/quote";
 import { appendUnpaidQuote, type SheetRow } from "@/lib/sheet";
 import { checkoutConnected, checkoutReturnOrigin, createPaymentSession } from "@/lib/stripe";
 
@@ -69,8 +69,8 @@ export async function POST(request: Request) {
   }
 
   const price = validated.quote.price;
-  if (price.status !== "quoted" || price.usd == null) {
-    return NextResponse.json({ ok: true, saved: true, quoteId, message: "Your request was saved. We'll confirm this route. No card was charged." });
+  if (checkoutIntent(body) === "quote" || price.status !== "quoted" || price.usd == null) {
+    return NextResponse.json({ ok: true, saved: true, quoteId, message: QUOTE_REQUEST_MESSAGE });
   }
   if (!checkoutConnected()) {
     return NextResponse.json({ ok: true, saved: true, quoteId, message: "Checkout is not connected. The quote was saved and no card was charged." });

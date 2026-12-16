@@ -49,7 +49,17 @@ These are not Checkout Studio settings. They stay because the booking flow uses 
 
 The server reads `STRIPE_SECRET_KEY` for Checkout. `POST /api/stripe/webhook` reads `STRIPE_WEBHOOK_SECRET` and checks the `Stripe-Signature` header. Do not put either value in a file or in chat. This app is not Vite, and both values are server-only, so they are not prefixed with `VITE_` or `NEXT_PUBLIC_`. No publishable key is used.
 
-The webhook route is not deployed until `STRIPE_WEBHOOK_SECRET` exists on Vercel Production. Register `https://www.transportinparis.com/api/stripe/webhook` in Stripe for `checkout.session.completed`, then paste that endpoint's `whsec_` value as `STRIPE_WEBHOOK_SECRET`. There is still no card form on the site.
+`POST /api/stripe/webhook` is in the app and verifies `Stripe-Signature` with `STRIPE_WEBHOOK_SECRET`. It is not registered on the Stripe account yet. Paid status in the Google Sheet stays reliable only after the owner adds that endpoint. The site stays in live mode: do not switch the Stripe account to test mode, and do not put the secret in the repo.
+
+Owner steps, in the live Stripe account:
+
+1. Developers → Webhooks → Add endpoint.
+2. Endpoint URL: `https://www.transportinparis.com/api/stripe/webhook`
+3. Events: `checkout.session.completed` and `checkout.session.async_payment_succeeded`.
+4. Copy that endpoint's signing secret (`whsec_...`) into the Vercel Production environment variable `STRIPE_WEBHOOK_SECRET`.
+5. Redeploy production after the variable is saved. Until then the route returns 500 and Stripe will retry.
+
+The webhook marks the sheet row paid when Stripe reports a paid USD Checkout Session, including when the buyer never returns to `/quote/success`. A row that is already paid is not written again. It does not send a Google Ads conversion. The Purchase tag still fires once on `/quote/success`, from the browser, when Stripe reports the session paid. Do not add a second Purchase tag on the webhook or the conversion will double-fire.
 
 How a payment runs:
 
@@ -57,10 +67,10 @@ How a payment runs:
 2. The server saves the quote, then creates a hosted Checkout Session.
 3. The browser goes only to a URL that starts with `https://checkout.stripe.com/`.
 4. Stripe hosts the card page. The charge settles in the Stripe account that owns `STRIPE_SECRET_KEY`.
-5. After payment, Stripe returns the visitor to `/quote/success`. That page marks the quote paid only after it reads a paid session. `checkout.session.completed` marks the same sheet row paid when the visitor does not come back. A row that is already paid is not written again.
+5. After payment, Stripe returns the visitor to `/quote/success`. That page marks the quote paid only after it reads a paid session, and the browser fires the Purchase conversion once. `checkout.session.completed` and `checkout.session.async_payment_succeeded` mark the same sheet row paid when the visitor does not come back. A row that is already paid is not written again. The webhook does not fire Purchase.
 
 Test card, only while `STRIPE_SECRET_KEY` starts with `sk_test_`: `4242 4242 4242 4242`, any future expiry, any CVC, any postal code. Do not enter a card when the key starts with `sk_live_`. A completed live payment is a real charge.
 
-The webhook is not deployed. Production checkout stays on the current deploy until you say to deploy this route, and only after `STRIPE_WEBHOOK_SECRET` is set on Production.
+The webhook route deploys with the site. It rejects every event until `STRIPE_WEBHOOK_SECRET` is set on Vercel Production and the live endpoint above is registered. Do not point that endpoint at a preview URL, and do not create it in test mode.
 
 Resources: [Stripe support](https://support.stripe.com) and [Stripe MCP docs](https://docs.stripe.com/mcp).

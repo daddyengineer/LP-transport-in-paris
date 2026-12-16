@@ -140,6 +140,7 @@ export async function readPaidSession(sessionId: string): Promise<PaidSession | 
 
 const WEBHOOK_TOLERANCE_SECONDS = 300;
 const QUOTE_ID = /^q_[a-f0-9]{16}$/;
+const PAID_CHECKOUT_EVENTS = new Set(["checkout.session.completed", "checkout.session.async_payment_succeeded"]);
 
 export type WebhookResult = { status: 200 | 400 | 500; markedQuoteId: string | null; amountUsd: number | null };
 
@@ -194,7 +195,8 @@ export function paidQuoteFromCheckoutEvent(payload: string): { quoteId: string; 
     return null;
   }
   if (!event || typeof event !== "object") return null;
-  if ((event as { type?: unknown }).type !== "checkout.session.completed") return null;
+  const eventType = (event as { type?: unknown }).type;
+  if (typeof eventType !== "string" || !PAID_CHECKOUT_EVENTS.has(eventType)) return null;
   const session = (event as { data?: { object?: unknown } }).data?.object;
   if (!session || typeof session !== "object") return null;
   const record = session as {
@@ -246,7 +248,7 @@ export async function handleStripeWebhook(input: {
   } catch {
     return { status: 400, markedQuoteId: null, amountUsd: null };
   }
-  if (eventType !== "checkout.session.completed") return ignored;
+  if (!PAID_CHECKOUT_EVENTS.has(eventType)) return ignored;
   const completed = paidQuoteFromCheckoutEvent(input.payload);
   if (!completed) {
     if (paidSessionWithoutQuote(input.payload)) console.error("stripe webhook completed session has no quote id");
