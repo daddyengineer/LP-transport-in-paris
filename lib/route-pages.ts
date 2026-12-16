@@ -1,6 +1,6 @@
 /** Route landing copy and the fares already published on the homepage route cards. */
 
-export const SITE = "https://transportinparis.com";
+export const SITE = "https://www.transportinparis.com";
 
 export const SMS = `sms:+13322961375?body=${encodeURIComponent("Hi, I'd like a private airport transfer in Paris.")}`;
 
