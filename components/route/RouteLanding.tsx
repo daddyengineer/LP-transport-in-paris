@@ -3,7 +3,7 @@
 import styles from "@/components/home-styles.json";
 import { DesktopLogo } from "@/components/site/Logo";
 import { Picture } from "@/components/site/Picture";
-import { MobileFooter, MobileNav } from "@/components/site/MobileChrome";
+import { MobileFooter, MobileNav, MobileStickyCta } from "@/components/site/MobileChrome";
 import { BookingLink } from "@/components/route/BookingLink";
 import { QuoteForm } from "@/components/quote/QuoteForm";
 import { SMS, TRANSFER_LINKS, type RoutePage, type RouteFare } from "@/lib/route-pages";
@@ -173,6 +173,7 @@ export function RouteLanding({ route }: { route: RoutePage }) {
         </section>
         <Sections route={route} fares={route.mobileFares} hash="m-quote" anchor="book" />
         <MobileFooter quote={<BookingLink className="m-btn" hash="m-quote" anchor="book" {...book}>Book Now</BookingLink>} />
+        <MobileStickyCta quoteId="book" heroId="route-hero" />
       </div>
     </>
   );

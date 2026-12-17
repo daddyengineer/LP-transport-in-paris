@@ -1,5 +1,4 @@
-import type { Metadata } from "next";
-import Script from "next/script";
+import type { Metadata, Viewport } from "next";
 import { Inter, JetBrains_Mono, Outfit } from "next/font/google";
 import "./built-home.css";
 import "./mobile-home.css";
@@ -15,11 +14,16 @@ export const metadata: Metadata = {
   description: "Private airport transfers and chauffeurs in Paris. Fixed price in USD.",
 };
 
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+};
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={`${inter.variable} ${outfit.variable} ${mono.variable}`}>
       <head>
-        <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-5W6HG7LR" />
         <script
           dangerouslySetInnerHTML={{
             __html: "window.dataLayer = window.dataLayer || [];\nfunction gtag(){dataLayer.push(arguments);}\ngtag('js', new Date());",
@@ -28,15 +32,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body>
         {children}
-        <Script
-          src="https://analytics.kolaborasi.xyz/script.js"
-          strategy="afterInteractive"
-          data-website-id={UMAMI_WEBSITE_ID}
-        />
-        <Script
-          src="https://analytics.kolaborasi.xyz/recorder.js"
-          strategy="afterInteractive"
-          data-website-id={UMAMI_WEBSITE_ID}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `window.addEventListener("load",function(){function add(src,attrs){var s=document.createElement("script");s.src=src;s.async=true;if(attrs){for(var k in attrs)s.setAttribute(k,attrs[k]);}document.body.appendChild(s);}add("https://www.googletagmanager.com/gtm.js?id=GTM-5W6HG7LR");add("https://analytics.kolaborasi.xyz/script.js",{"data-website-id":"${UMAMI_WEBSITE_ID}"});add("https://analytics.kolaborasi.xyz/recorder.js",{"data-website-id":"${UMAMI_WEBSITE_ID}"});});`,
+          }}
         />
       </body>
     </html>
