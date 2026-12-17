@@ -226,10 +226,7 @@ export default function MobileHome() {
             Fine print & how to redeem <span>{fineOpen ? "–" : "+"}</span>
           </button>
           {fineOpen ? (
-            <>
-              <p>Show your invitation at the Printemps Salon, 4th floor, Women’s store. Valid until 31 Dec 2026; some exclusions may apply.</p>
-              <p className="m-ux">UX: tap + to expand full terms (48h Personal Shopping booking, Club Printemps, opening hours).</p>
-            </>
+            <p>Show your invitation at the Printemps Salon, 4th floor, Women’s store. Valid until 31 Dec 2026; some exclusions may apply. Personal Shopping by appointment at personalshopper@printemps.com at least 48h in advance. One person, one time, after joining Club Printemps. 64 bd Haussmann, 75009 Paris · Open 10:00–20:00, Sunday from 11:00.</p>
           ) : null}
         </div>
         <button className="m-btn" type="button" onClick={() => go("m-quote")}>Get Exclusive Offer</button>

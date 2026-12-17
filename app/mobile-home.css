@@ -425,7 +425,6 @@
 .m-fineHead { display: flex; justify-content: space-between; align-items: center; width: 100%; padding: 0; border: 0; background: none; font-size: 13px; font-weight: 600; text-align: left; }
 .m-fineHead span { font-family: var(--font-outfit), "Outfit", sans-serif; font-size: 16px; font-weight: 500; }
 .m-fineCard p { font-size: 11px; line-height: 1.45; color: rgba(100, 32, 3, 0.8); }
-.m-ux { color: #8c8c8c; font-size: 10px; line-height: 1.4; }
 
 .m-uber { background: #fff7f4; }
 .m-uber > p, .m-videos > p, .m-quote > .m-sub { font-size: 14px; }

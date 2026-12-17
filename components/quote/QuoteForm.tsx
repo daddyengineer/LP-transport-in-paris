@@ -409,7 +409,7 @@ export const QuoteForm = forwardRef<QuoteFormHandle, Props>(function QuoteForm({
               </div>
             ) : null}
             {peak(current.date) ? <p className="m-demand">High demand</p> : null}
-            <p className="m-help">Calendar picker · 1-hour time slots · “High demand” label on Christmas & New Year dates</p>
+            <p className="m-help">All times are Paris local time.</p>
             {error ? <p className="m-error" role="alert">{error}</p> : null}
             <button className="m-btn" type="submit">See my price</button>
             <p className="m-chat">Questions? <a href={SMS}>Chat with us</a></p>
