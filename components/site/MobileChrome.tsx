@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { TRANSFER_LINKS, SMS } from "@/lib/route-pages";
 import { MobileLogo } from "@/components/site/Logo";
 
@@ -51,6 +51,66 @@ export function MobileNav({
         </nav>
       ) : null}
     </header>
+  );
+}
+
+function stickyBarOffset() {
+  const probe = document.createElement("div");
+  probe.style.cssText = "position:absolute;left:0;top:0;visibility:hidden;pointer-events:none;height:calc(72px + env(safe-area-inset-bottom, 0px));";
+  document.body.appendChild(probe);
+  const height = probe.getBoundingClientRect().height || 72;
+  probe.remove();
+  return Math.ceil(height);
+}
+
+export function MobileStickyCta({ quoteId, heroId }: { quoteId: string; heroId: string }) {
+  const anchorRef = useRef<HTMLDivElement>(null);
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    const root = anchorRef.current?.closest(".mobile-home");
+    if (!root) return;
+    const hero = document.getElementById(heroId);
+    const quote = document.getElementById(quoteId);
+    const footer = root.querySelector(".m-footer");
+    const seen = { hero: hero !== null, quote: quote !== null, footer: false };
+    const publish = () => setVisible(!seen.hero && !seen.quote && !seen.footer);
+    const offset = stickyBarOffset();
+    const observers: IntersectionObserver[] = [];
+
+    function watch(element: Element | null, key: keyof typeof seen, rootMargin?: string) {
+      if (!element) return;
+      const observer = new IntersectionObserver(([entry]) => {
+        if (!entry) return;
+        seen[key] = entry.isIntersecting;
+        publish();
+      }, { threshold: 0, rootMargin });
+      observer.observe(element);
+      observers.push(observer);
+    }
+
+    watch(hero, "hero");
+    watch(quote, "quote");
+    watch(footer, "footer", `0px 0px -${offset}px 0px`);
+    return () => observers.forEach((observer) => observer.disconnect());
+  }, [heroId, quoteId]);
+
+  function scrollToQuote(event: React.MouseEvent<HTMLAnchorElement>) {
+    const root = event.currentTarget.closest(".mobile-home");
+    const quote = root?.querySelector<HTMLElement>(`#${quoteId}`);
+    if (!quote) return;
+    event.preventDefault();
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    quote.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+    const focusable = quote.querySelector<HTMLElement>("button, input, select, textarea");
+    window.setTimeout(() => focusable?.focus({ preventScroll: true }), reduce ? 0 : 450);
+  }
+
+  return (
+    <div ref={anchorRef} className="m-stickyBar" hidden={!visible} data-sticky-cta={visible ? "shown" : "hidden"} role="region" aria-label="Book a transfer">
+      <a className="m-btn" href={`#${quoteId}`} onClick={scrollToQuote}>Get my fixed price</a>
+      <a className="m-btn m-btnLight" href={SMS}><img src="/icons/sms.svg" alt="" width={20} height={20} />Text us</a>
+    </div>
   );
 }
 

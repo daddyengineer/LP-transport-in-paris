@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import { QuoteForm, type QuoteFormHandle } from "@/components/quote/QuoteForm";
 import { MobileLogo as Logo } from "@/components/site/Logo";
-import { MobileFooter, MobileNav } from "@/components/site/MobileChrome";
+import { MobileFooter, MobileNav, MobileStickyCta } from "@/components/site/MobileChrome";
 import photos from "./photos.json";
 
 type Photo = { src: string; w: number; h: number; sizes: string; jpg: string; webp: string; avif: string };
@@ -255,7 +255,6 @@ export default function MobileHome() {
               <div className="m-cell m-us"><b className="m-ok">✓</b> {row[2]}</div>
             </div>
           ))}
-          <div className="m-winner" aria-hidden="true" />
         </div>
         <div className="m-why">
           <strong>Why it matters at the airport</strong>
@@ -340,6 +339,7 @@ export default function MobileHome() {
       </section>
 
       <MobileFooter quote={<a className="m-btn" href="#m-quote" onClick={(event) => { event.preventDefault(); go("m-quote"); }}>Book Now</a>} />
+      <MobileStickyCta quoteId="m-quote" heroId="m-hero" />
     </div>
   );
 }
