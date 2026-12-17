@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { TRANSFER_LINKS, SMS } from "@/lib/route-pages";
+import { lockPageScroll } from "@/lib/scroll-lock";
 import { MobileLogo } from "@/components/site/Logo";
 
 const HOME_LINKS = [
@@ -19,36 +20,73 @@ export function MobileNav({
   onHomeClick?: (event: React.MouseEvent<HTMLAnchorElement>, id: string) => void;
 }) {
   const [menu, setMenu] = useState(false);
+  const unlockRef = useRef<((skipRestore?: boolean) => void) | null>(null);
+  const skipRestore = useRef(false);
   const homeHref = onHomeClick ? "#m-hero" : "/#m-hero";
+
+  useEffect(() => {
+    if (!menu) return;
+    unlockRef.current = lockPageScroll();
+    function onKey(event: KeyboardEvent) {
+      if (event.key === "Escape") setMenu(false);
+    }
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      const unlock = unlockRef.current;
+      unlockRef.current = null;
+      unlock?.(skipRestore.current);
+      skipRestore.current = false;
+    };
+  }, [menu]);
+
+  function closeMenu(navigate = false) {
+    if (!menu) return;
+    if (navigate) {
+      skipRestore.current = true;
+      unlockRef.current?.(true);
+      unlockRef.current = null;
+    }
+    setMenu(false);
+  }
 
   return (
     <header className="m-nav" data-section="nav">
       <a
         href={homeHref}
         aria-label="Transport in Paris"
-        onClick={onHomeClick ? (event) => onHomeClick(event, "m-hero") : undefined}
+        onClick={onHomeClick ? (event) => { closeMenu(true); onHomeClick(event, "m-hero"); } : undefined}
       >
         <MobileLogo />
       </a>
-      <button className="m-iconBtn" type="button" aria-expanded={menu} aria-label="Menu" onClick={() => setMenu((open) => !open)}>
-        <img src="/icons/menu.svg" alt="" width={24} height={24} />
+      <button className="m-iconBtn" type="button" aria-expanded={menu} aria-label={menu ? "Close menu" : "Menu"} onClick={() => setMenu((open) => !open)}>
+        {menu ? (
+          <svg className="m-closeIcon" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+            <path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+          </svg>
+        ) : (
+          <img src="/icons/menu.svg" alt="" width={24} height={24} />
+        )}
       </button>
       {menu ? (
-        <nav className="m-menu" aria-label="Page">
-          {HOME_LINKS.map((link) => (
-            <a
-              key={link.href}
-              href={onHomeClick ? link.href.slice(1) : link.href}
-              onClick={onHomeClick ? (event) => { setMenu(false); onHomeClick(event, link.href.slice(2)); } : () => setMenu(false)}
-            >
-              {link.label}
-            </a>
-          ))}
-          <p className="m-menuLabel">Transfers & trips</p>
-          {TRANSFER_LINKS.map((link) => (
-            <a key={link.href} href={link.href} onClick={() => setMenu(false)}>{link.label}</a>
-          ))}
-        </nav>
+        <>
+          <button type="button" className="m-menuBackdrop" aria-label="Close menu" onClick={() => closeMenu(false)} />
+          <nav className="m-menu" aria-label="Page">
+            {HOME_LINKS.map((link) => (
+              <a
+                key={link.href}
+                href={onHomeClick ? link.href.slice(1) : link.href}
+                onClick={onHomeClick ? (event) => { closeMenu(true); onHomeClick(event, link.href.slice(2)); } : () => closeMenu(false)}
+              >
+                {link.label}
+              </a>
+            ))}
+            <p className="m-menuLabel">Transfers & trips</p>
+            {TRANSFER_LINKS.map((link) => (
+              <a key={link.href} href={link.href} onClick={() => closeMenu(true)}>{link.label}</a>
+            ))}
+          </nav>
+        </>
       ) : null}
     </header>
   );
@@ -119,7 +157,7 @@ export function MobileFooter({ quote }: { quote: React.ReactNode }) {
     <footer className="m-footer" data-section="footer">
       <MobileLogo dark />
       <h2>English support 7 days a week</h2>
-      <p>Text/Call +1 (332) 296-1375 · bonjour@transportinparis.com</p>
+      <p className="m-contactLine">Text/Call <a href="tel:+13322961375">+1 (332) 296-1375</a> · <a href="mailto:bonjour@transportinparis.com">bonjour@transportinparis.com</a></p>
       <a className="m-btn" href={SMS}><img src="/icons/sms.svg" alt="" width={20} height={20} />Text us</a>
       {quote}
       <p className="m-secure">🔒 Secure payment</p>

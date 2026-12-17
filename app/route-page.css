@@ -88,4 +88,5 @@
   .route-section { padding: 32px 16px; }
   .route-split, .route-benefits, .route-steps { grid-template-columns: 1fr; }
   .route-checks { gap: 12px; font-size: 12px; }
+  .route-faq summary { display: flex; align-items: center; min-height: 44px; }
 }

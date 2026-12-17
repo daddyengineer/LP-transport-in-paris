@@ -3,6 +3,7 @@
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
 import { createFunnelTracker, pushBeginCheckout, pushEvent, pushQuoteEvent, quoteCommercePayload, trackingFields } from "@/lib/attribution";
 import { priceQuote, QUOTE_REPLY_HOURS, suitableVehicle, validateQuote, VEHICLES, type QuoteInput } from "@/lib/quote";
+import { lockPageScroll } from "@/lib/scroll-lock";
 
 const SMS = `sms:+13322961375?body=${encodeURIComponent("Hi, I'd like a private airport transfer in Paris.")}`;
 
@@ -48,6 +49,14 @@ function peak(value: string) {
   return (month === 12 && day >= 24 && day <= 26) || (month === 12 && day === 31) || (month === 1 && day === 1);
 }
 
+function parisToday() {
+  const parts = new Intl.DateTimeFormat("en-US", { timeZone: "Europe/Paris", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date());
+  const year = Number(parts.find((part) => part.type === "year")?.value);
+  const month = Number(parts.find((part) => part.type === "month")?.value);
+  const day = Number(parts.find((part) => part.type === "day")?.value);
+  return new Date(year, month - 1, day);
+}
+
 function formatPhone(value: string) {
   let digits = value.replace(/\D/g, "");
   if (digits.length === 11 && digits.startsWith("1")) digits = digits.slice(1);
@@ -90,7 +99,7 @@ function DateField({ id, label, value, onChange }: { id: string; label: string; 
 
   useEffect(() => {
     if (!open) return;
-    rootRef.current?.querySelector(".m-cal")?.scrollIntoView({ block: "nearest" });
+    const unlock = lockPageScroll();
     function onPointer(event: PointerEvent) {
       if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
     }
@@ -102,6 +111,7 @@ function DateField({ id, label, value, onChange }: { id: string; label: string; 
     return () => {
       document.removeEventListener("pointerdown", onPointer);
       document.removeEventListener("keydown", onKey);
+      unlock();
     };
   }, [open]);
 
@@ -114,9 +124,10 @@ function DateField({ id, label, value, onChange }: { id: string; label: string; 
   const year = view.getFullYear();
   const month = view.getMonth();
   const selected = parseMdy(value);
-  const today = new Date();
+  const today = parisToday();
   const lead = new Date(year, month, 1).getDay();
   const count = new Date(year, month + 1, 0).getDate();
+  const atCurrentMonth = year < today.getFullYear() || (year === today.getFullYear() && month <= today.getMonth());
 
   return (
     <div className={open ? "m-date isOpen" : "m-date"} ref={rootRef}>
@@ -148,37 +159,46 @@ function DateField({ id, label, value, onChange }: { id: string; label: string; 
         </svg>
       </span>
       {open ? (
-        <div className="m-cal" id={`${id}-cal`} role="dialog" aria-label={`${label} calendar`}>
-          <div className="m-calHead">
-            <button type="button" aria-label="Previous month" onClick={() => setView(new Date(year, month - 1, 1))}>‹</button>
-            <strong>{MONTHS[month]} {year}</strong>
-            <button type="button" aria-label="Next month" onClick={() => setView(new Date(year, month + 1, 1))}>›</button>
+        <>
+          <button type="button" className="m-calBackdrop" aria-label="Close calendar" onClick={() => setOpen(false)} />
+          <div className="m-cal" id={`${id}-cal`} role="dialog" aria-modal="true" aria-label={`${label} calendar`}>
+            <div className="m-calHead">
+              <button type="button" aria-label="Previous month" disabled={atCurrentMonth} onClick={() => setView(new Date(year, month - 1, 1))}>‹</button>
+              <strong>{MONTHS[month]} {year}</strong>
+              <button type="button" aria-label="Next month" onClick={() => setView(new Date(year, month + 1, 1))}>›</button>
+              <button type="button" className="m-calClose" aria-label="Close calendar" onClick={() => setOpen(false)}>✕</button>
+            </div>
+            <div className="m-calWeek" aria-hidden="true">{WEEKDAYS.map((day) => <span key={day}>{day}</span>)}</div>
+            <div className="m-calGrid">
+              {Array.from({ length: lead + count }, (_, index) => {
+                const day = index < lead ? null : index - lead + 1;
+                if (day == null) return <span key={`pad-${index}`} />;
+                const date = new Date(year, month, day);
+                const isOn = selected ? sameDay(selected, date) : false;
+                const isPast = date < today;
+                const isPeak = peak(formatMdy(date));
+                return (
+                  <button
+                    key={day}
+                    type="button"
+                    className={[isOn ? "isOn" : "", sameDay(today, date) ? "isToday" : "", isPeak ? "isPeak" : ""].filter(Boolean).join(" ")}
+                    disabled={isPast}
+                    aria-label={`${MONTHS[month]} ${day}, ${year}${isPeak ? ", high demand" : ""}`}
+                    aria-pressed={isOn}
+                    onClick={() => {
+                      if (isPast) return;
+                      onChange(formatMdy(date));
+                      setOpen(false);
+                    }}
+                  >
+                    {day}
+                  </button>
+                );
+              })}
+            </div>
+            <p className="m-calLegend"><i /> High demand · Christmas & New Year</p>
           </div>
-          <div className="m-calWeek" aria-hidden="true">{WEEKDAYS.map((day) => <span key={day}>{day}</span>)}</div>
-          <div className="m-calGrid">
-            {Array.from({ length: lead + count }, (_, index) => {
-              const day = index < lead ? null : index - lead + 1;
-              if (day == null) return <span key={`pad-${index}`} />;
-              const date = new Date(year, month, day);
-              const isOn = selected ? sameDay(selected, date) : false;
-              return (
-                <button
-                  key={day}
-                  type="button"
-                  className={[isOn ? "isOn" : "", sameDay(today, date) ? "isToday" : ""].filter(Boolean).join(" ")}
-                  aria-label={`${MONTHS[month]} ${day}, ${year}`}
-                  aria-pressed={isOn}
-                  onClick={() => {
-                    onChange(formatMdy(date));
-                    setOpen(false);
-                  }}
-                >
-                  {day}
-                </button>
-              );
-            })}
-          </div>
-        </div>
+        </>
       ) : null}
     </div>
   );
@@ -371,13 +391,13 @@ export const QuoteForm = forwardRef<QuoteFormHandle, Props>(function QuoteForm({
               </div>
             </div>
             <label className="m-field"><span>Pickup *</span>
-              <input className="m-input" value={current.pickup} placeholder="Airport, port or address" autoComplete="off" onFocus={() => setSuggest("pickup")} onChange={(event) => { patchTrip({ pickup: event.target.value }); setSuggest("pickup"); }} />
+              <input className="m-input" name="pickup" value={current.pickup} placeholder="Airport, port or address" autoComplete="off" onFocus={() => setSuggest("pickup")} onChange={(event) => { patchTrip({ pickup: event.target.value }); setSuggest("pickup"); }} />
             </label>
             {suggest === "pickup" && ideas.length ? (
               <div className="m-suggest"><p>SUGGESTED</p>{ideas.map((place) => <button key={place} type="button" onClick={() => { patchTrip({ pickup: place }); setSuggest(""); }}>{place}<small>Suggested stop</small></button>)}</div>
             ) : null}
             <label className="m-field"><span>Drop-off *</span>
-              <input className="m-input" value={current.dropoff} placeholder="Airport, port or address" autoComplete="off" onFocus={() => setSuggest("dropoff")} onChange={(event) => { patchTrip({ dropoff: event.target.value }); setSuggest("dropoff"); }} />
+              <input className="m-input" name="dropoff" value={current.dropoff} placeholder="Airport, port or address" autoComplete="off" onFocus={() => setSuggest("dropoff")} onChange={(event) => { patchTrip({ dropoff: event.target.value }); setSuggest("dropoff"); }} />
             </label>
             {suggest === "dropoff" && ideas.length ? (
               <div className="m-suggest"><p>SUGGESTED</p>{ideas.map((place) => <button key={place} type="button" onClick={() => { patchTrip({ dropoff: place }); setSuggest(""); }}>{place}<small>Suggested stop</small></button>)}</div>
@@ -479,14 +499,14 @@ export const QuoteForm = forwardRef<QuoteFormHandle, Props>(function QuoteForm({
             </div>
             <h3>Your contact details</h3>
             <label className="m-field"><span>Full name *</span>
-              <input className="m-input" placeholder="Jane Doe" value={contact.name} onChange={(event) => { touch(); setContact({ ...contact, name: event.target.value }); }} />
+              <input className="m-input" name="name" autoComplete="name" placeholder="Jane Doe" value={contact.name} onChange={(event) => { touch(); setContact({ ...contact, name: event.target.value }); }} />
             </label>
             <label className="m-field"><span>Email *</span>
-              <input className="m-input" type="email" placeholder="jane.doe@gmail.com" value={contact.email} onBlur={() => { const result = validateQuote(toInput(current, { ...FILLER, email: contact.email, name: contact.name || FILLER.name })); if (!result.ok && /email|Did you mean/i.test(result.message)) setError(result.message); }} onChange={(event) => { touch(); setContact({ ...contact, email: event.target.value }); setError(""); }} />
+              <input className="m-input" type="email" name="email" autoComplete="email" placeholder="jane.doe@gmail.com" value={contact.email} onBlur={() => { const result = validateQuote(toInput(current, { ...FILLER, email: contact.email, name: contact.name || FILLER.name })); if (!result.ok && /email|Did you mean/i.test(result.message)) setError(result.message); }} onChange={(event) => { touch(); setContact({ ...contact, email: event.target.value }); setError(""); }} />
             </label>
             <label className="m-field"><span>Mobile number *</span>
               <span className="m-phone"><span className="m-ccode">🇺🇸 +1</span>
-                <input className="m-input" inputMode="tel" placeholder="(212) 555-0147" value={contact.mobile} onBlur={() => { const result = validateQuote(toInput(current, { ...contact, name: contact.name || FILLER.name, email: contact.email || FILLER.email })); if (!result.ok && /digits/i.test(result.message)) setError(result.message); }} onChange={(event) => { touch(); setContact({ ...contact, mobile: formatPhone(event.target.value) }); setError(""); }} />
+                <input className="m-input" type="tel" name="tel" autoComplete="tel" inputMode="tel" placeholder="(212) 555-0147" value={contact.mobile} onBlur={() => { const result = validateQuote(toInput(current, { ...contact, name: contact.name || FILLER.name, email: contact.email || FILLER.email })); if (!result.ok && /digits/i.test(result.message)) setError(result.message); }} onChange={(event) => { touch(); setContact({ ...contact, mobile: formatPhone(event.target.value) }); setError(""); }} />
               </span>
               <small className="m-help">Auto-formatted for +1</small>
             </label>

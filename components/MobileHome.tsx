@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { QuoteForm, type QuoteFormHandle } from "@/components/quote/QuoteForm";
 import { MobileLogo as Logo } from "@/components/site/Logo";
+import { Picture } from "@/components/site/Picture";
 import { MobileFooter, MobileNav, MobileStickyCta } from "@/components/site/MobileChrome";
 import photos from "./photos.json";
 
@@ -32,9 +33,9 @@ const ROUTES = [
 const FILTERS = ["All", "CDG", "Orly", "Beauvais", "Disneyland", "Versailles", "Normandy"];
 
 const REVIEWS = [
-  { id: "sarah", quote: "He was right there with my name!", name: "Matt, New York", trip: "Private Trip · Mont Saint-Michel", duration: "0:32", video: "/videos/review-sarah.71f0d5fd.mp4" },
-  { id: "millers", quote: "Car seats ready for both kids.", name: "Adam, Chicago", trip: "Airport Transfer CDG", duration: "0:41", video: "/videos/review-millers.b7937428.mp4" },
-  { id: "james", quote: "Unforgettable D-Day tour.", name: "Sarah, Toronto", trip: "Private Trip · Normandy", duration: "0:28", video: "/videos/review-james.23ad4b43.mp4" },
+  { id: "sarah", quote: "He was right there with my name!", name: "Matt, New York", trip: "Private Trip · Mont Saint-Michel", duration: "0:32", poster: "/images/review-sarah-thumb.jpg", video: "/videos/review-sarah.71f0d5fd.mp4" },
+  { id: "millers", quote: "Car seats ready for both kids.", name: "Adam, Chicago", trip: "Airport Transfer CDG", duration: "0:41", poster: "/images/review-millers-thumb.jpg", video: "/videos/review-millers.b7937428.mp4" },
+  { id: "james", quote: "Unforgettable D-Day tour.", name: "Sarah, Toronto", trip: "Private Trip · Normandy", duration: "0:28", poster: "/images/review-james-thumb.jpg", video: "/videos/review-james.23ad4b43.mp4" },
 ];
 
 const FAQ = [
@@ -60,29 +61,6 @@ const COMPARE = [
   ["Groups", "Often 2–3 separate cars", "One van for everyone"],
 ];
 
-
-function showStill(node: HTMLVideoElement | null) {
-  if (!node || node.dataset.framed === "1") return;
-  const frame = () => {
-    if (node.dataset.framed === "1" || node.readyState < 1) return;
-    node.dataset.framed = "1";
-    if (node.currentTime < 0.2) node.currentTime = 0.4;
-  };
-  if (node.readyState >= 1) frame();
-  else node.addEventListener("loadedmetadata", frame, { once: true });
-}
-
-function Picture({ src, alt, className, priority }: { src: string; alt: string; className?: string; priority?: boolean }) {
-  const photo = PHOTO[src];
-  if (!photo) return <img className={className} src={src} alt={alt} />;
-  return (
-    <picture>
-      <source type="image/avif" srcSet={photo.avif} sizes="100vw" />
-      <source type="image/webp" srcSet={photo.webp} sizes="100vw" />
-      <img className={className} src={photo.src} alt={alt} width={photo.w} height={photo.h} sizes="100vw" srcSet={photo.jpg} decoding="async" loading={priority ? "eager" : "lazy"} fetchPriority={priority ? "high" : undefined} />
-    </picture>
-  );
-}
 
 function money(usd: number) {
   return `$${usd.toLocaleString("en-US")}`;
@@ -278,10 +256,10 @@ export default function MobileHome() {
           {REVIEWS.map((review) => (
             <article className="m-videoCard" key={review.id}>
               {playing === review.id ? (
-                <video className="m-poster" controls autoPlay playsInline src={review.video} />
+                <video className="m-poster" controls autoPlay playsInline preload="none" poster={PHOTO[review.poster]?.src} src={review.video} />
               ) : (
                 <button className="m-poster" type="button" aria-label={`Play review from ${review.name}`} onClick={() => setPlaying(review.id)}>
-                  <video className="m-still" ref={showStill} src={`${review.video}#t=0.4`} muted playsInline preload="auto" tabIndex={-1} aria-hidden="true" />
+                  <Picture src={review.poster} alt="" />
                   {review.duration ? <span className="m-ccRow"><span className="m-cc">CC EN</span><span className="m-dur">{review.duration}</span></span> : null}
                   <img className="m-play" src="/icons/play.svg" alt="" width={48} height={48} />
                   <span className="m-quoteOverlay">“{review.quote}”</span>
