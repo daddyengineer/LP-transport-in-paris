@@ -208,7 +208,6 @@
 .m-payActions { display: flex; flex-direction: column; gap: 10px; }
 .m-quoteNote { margin: 0; color: #5c4033; font-size: 14px; line-height: 1.45; }
 .m-quoteNote a { font-weight: 700; }
-.m-heroPrice { font-size: 14px; font-weight: 700; }
 .m-btn img { width: 20px; height: 20px; }
 .m-checks {
   display: flex;
