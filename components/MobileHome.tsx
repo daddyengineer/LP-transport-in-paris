@@ -104,7 +104,6 @@ export default function MobileHome() {
           <a className="m-btn m-btnLight" href={SMS}><img src="/icons/sms.svg" alt="" width={20} height={20} />Text us</a>
         </div>
         <p className="m-checks"><span>✓ Fixed price</span><span>✓ English-speaking</span><span>✓ Flight tracking</span></p>
-        <p className="m-heroPrice">CDG → Paris from $140</p>
       </section>
 
       <QuoteForm
